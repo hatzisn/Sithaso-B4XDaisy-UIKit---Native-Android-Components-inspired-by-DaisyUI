@@ -1062,6 +1062,7 @@ Private Sub pnlSurface_Touch(iAction As Int, fX As Float, fY As Float)
 	If mbEnabled = False Then Return
 	If mbReadOnly Then Return
 	If mBase.Width <= 0 Then Return
+	B4XDaisyVariants.RequestDisallowParentIntercept(mBase, iAction)
 
 	Select iAction
 		Case mBase.TOUCH_ACTION_DOWN

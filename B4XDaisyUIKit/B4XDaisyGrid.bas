@@ -813,7 +813,7 @@ Public Sub Relayout
 End Sub
 
 
-Private Sub FindItemPlacement(mRec As Map, ir As GridItemResolved, rc As GridResolvedConfig) As Map
+Private Sub FindItemPlacement(mRec As Map, ir As GridItemResolved, cfgResolved As GridResolvedConfig) As Map
     Dim result As Map
     result.Initialize
     
@@ -823,8 +823,8 @@ Private Sub FindItemPlacement(mRec As Map, ir As GridItemResolved, rc As GridRes
         Dim row As Int = Max(1, ir.RowStart)
         
         ' Adjust column if needed
-        If col + ir.ColSpan - 1 > rc.Cols Then
-            col = Max(1, rc.Cols - ir.ColSpan + 1)
+        If col + ir.ColSpan - 1 > cfgResolved.Cols Then
+            col = Max(1, cfgResolved.Cols - ir.ColSpan + 1)
         End If
         
         ' Check if space is available
@@ -846,7 +846,7 @@ Private Sub FindItemPlacement(mRec As Map, ir As GridItemResolved, rc As GridRes
             cd.Reason = "Explicit slot unavailable"
 
             ' Fall back to auto-placement
-            Dim fallback As Map = FindAutoPlacement(mRec, ir, rc)
+            Dim fallback As Map = FindAutoPlacement(mRec, ir, cfgResolved)
             If fallback.IsInitialized Then
                 cd.FallbackCol = fallback.Get("col")
                 cd.FallbackRow = fallback.Get("row")
@@ -856,18 +856,18 @@ Private Sub FindItemPlacement(mRec As Map, ir As GridItemResolved, rc As GridRes
         End If
     Else
         ' Auto placement
-        Return FindAutoPlacement(mRec, ir, rc)
+        Return FindAutoPlacement(mRec, ir, cfgResolved)
     End If
 End Sub
 
-Private Sub FindAutoPlacement(mRec As Map, ir As GridItemResolved, rc As GridResolvedConfig) As Map
+Private Sub FindAutoPlacement(mRec As Map, ir As GridItemResolved, cfgResolved As GridResolvedConfig) As Map
     Dim result As Map
     result.Initialize
     
     Dim startRow As Int = 1
     Dim startCol As Int = 1
     
-    If rc.Dense = False Then
+    If cfgResolved.Dense = False Then
         ' Find next available position in row-major order
         Dim found As Boolean = False
         Dim maxCheckedRow As Int = 1000 ' Prevent infinite loops
@@ -875,7 +875,7 @@ Private Sub FindAutoPlacement(mRec As Map, ir As GridItemResolved, rc As GridRes
         For row = startRow To maxCheckedRow
             EnsureGridRows(row + ir.RowSpan - 1)
             
-            For col = startCol To rc.Cols - ir.ColSpan + 1
+            For col = startCol To cfgResolved.Cols - ir.ColSpan + 1
                 If CanPlace(col, row, ir.ColSpan, ir.RowSpan) Then
                     result.Put("col", col)
                     result.Put("row", row)
@@ -893,7 +893,7 @@ Private Sub FindAutoPlacement(mRec As Map, ir As GridItemResolved, rc As GridRes
         For row = 1 To maxCheckedRow
             EnsureGridRows(row + ir.RowSpan - 1)
             
-            For col = 1 To rc.Cols - ir.ColSpan + 1
+            For col = 1 To cfgResolved.Cols - ir.ColSpan + 1
                 If CanPlace(col, row, ir.ColSpan, ir.RowSpan) Then
                     result.Put("col", col)
                     result.Put("row", row)
@@ -906,7 +906,7 @@ Private Sub FindAutoPlacement(mRec As Map, ir As GridItemResolved, rc As GridRes
     End If
     
     ' Fallback - place at next available position
-    Dim fallbackRow As Int = GetNextAvailableRow(rc.Cols, ir.ColSpan, ir.RowSpan)
+    Dim fallbackRow As Int = GetNextAvailableRow(cfgResolved.Cols, ir.ColSpan, ir.RowSpan)
     result.Put("col", 1)
     result.Put("row", fallbackRow)
     result.Put("colSpan", ir.ColSpan)
@@ -915,19 +915,19 @@ Private Sub FindAutoPlacement(mRec As Map, ir As GridItemResolved, rc As GridRes
     Return result
 End Sub
 
-Private Sub CalculateItemPosition(iCol As Int, iRow As Int, iColSpan As Int, iRowSpan As Int, rc As GridResolvedConfig, ir As GridItemResolved) As Map
+Private Sub CalculateItemPosition(iCol As Int, iRow As Int, iColSpan As Int, iRowSpan As Int, cfgResolved As GridResolvedConfig, ir As GridItemResolved) As Map
     Dim result As Map
     result.Initialize
     
     ' Calculate base position
-    Dim x As Float = rc.PadL
+    Dim x As Float = cfgResolved.PadL
     For c = 1 To iCol - 1
-        x = x + mColumnWidths.Get(c - 1) + rc.GapX
+        x = x + mColumnWidths.Get(c - 1) + cfgResolved.GapX
     Next
     
-    Dim y As Float = rc.PadT
+    Dim y As Float = cfgResolved.PadT
     For r = 1 To iRow - 1
-        y = y + mRowHeights.Get(r - 1) + rc.GapY
+        y = y + mRowHeights.Get(r - 1) + cfgResolved.GapY
     Next
     
     ' Calculate width and height
@@ -935,13 +935,13 @@ Private Sub CalculateItemPosition(iCol As Int, iRow As Int, iColSpan As Int, iRo
     For c = 0 To iColSpan - 1
         w = w + mColumnWidths.Get(iCol - 1 + c)
     Next
-    w = w + (iColSpan - 1) * rc.GapX
+    w = w + (iColSpan - 1) * cfgResolved.GapX
     
     Dim h As Float = 0
     For r = 0 To iRowSpan - 1
         h = h + mRowHeights.Get(iRow - 1 + r)
     Next
-    h = h + (iRowSpan - 1) * rc.GapY
+    h = h + (iRowSpan - 1) * cfgResolved.GapY
     
     ' Store cell dimensions for alignment
     result.Put("x", x)
@@ -1243,7 +1243,7 @@ Private Sub GetColumnTemplate As String
     Return ""
 End Sub
 
-Private Sub CalculateGridDimensions(rc As GridResolvedConfig, lstPlacedItems As List) As Map
+Private Sub CalculateGridDimensions(cfgResolved As GridResolvedConfig, lstPlacedItems As List) As Map
     Dim result As Map
     result.Initialize
     
@@ -1251,8 +1251,8 @@ Private Sub CalculateGridDimensions(rc As GridResolvedConfig, lstPlacedItems As 
     Dim totalRows As Int = mGridCells.Size
     
     ' Parse row templates
-    Dim rowTracks As List = ParseTrackTemplate(rc.TemplateRows)
-    Dim autoRowTracks As List = ParseTrackTemplate(rc.AutoRowsTemplate)
+    Dim rowTracks As List = ParseTrackTemplate(cfgResolved.TemplateRows)
+    Dim autoRowTracks As List = ParseTrackTemplate(cfgResolved.AutoRowsTemplate)
     
     ' Calculate row heights
     mRowHeights.Clear
@@ -1288,12 +1288,12 @@ Private Sub CalculateGridDimensions(rc As GridResolvedConfig, lstPlacedItems As 
     Next
     
     ' Calculate total height
-    Dim totalH As Float = rc.PadT + rc.PadB
+    Dim totalH As Float = cfgResolved.PadT + cfgResolved.PadB
     
     For r = 0 To totalRows - 1
         totalH = totalH + mRowHeights.Get(r)
         If r < totalRows - 1 Then
-            totalH = totalH + rc.GapY
+            totalH = totalH + cfgResolved.GapY
         End If
     Next
     
@@ -2124,7 +2124,7 @@ Private Sub TryBringOverlayToFront
     End Try 'ignore
 End Sub
 
-Private Sub UpdateDebugOverlay(rc As GridResolvedConfig, iTotalRows As Int, fContentH As Float)
+Private Sub UpdateDebugOverlay(cfgResolved As GridResolvedConfig, iTotalRows As Int, fContentH As Float)
     If mDebugOverlay = False Then Return
     If mDebugOverlayPanel.IsInitialized = False Then Return
     If mDebugOverlayPanel.Parent.IsInitialized = False Then Return
@@ -2133,16 +2133,16 @@ Private Sub UpdateDebugOverlay(rc As GridResolvedConfig, iTotalRows As Int, fCon
     mDebugOverlayPanel.RemoveAllViews
 
     ' Draw column lines
-    For c = 1 To rc.Cols
-        Dim x As Float = rc.PadL
+    For c = 1 To cfgResolved.Cols
+        Dim x As Float = cfgResolved.PadL
         For i = 1 To c - 1
-            x = x + mColumnWidths.Get(i - 1) + rc.GapX
+            x = x + mColumnWidths.Get(i - 1) + cfgResolved.GapX
         Next
         
         ' Draw vertical line
         Dim line As B4XView = xui.CreatePanel("")
         line.Color = 0x55FF0000
-        mDebugOverlayPanel.AddView(line, x, rc.PadT, 1dip, fContentH - rc.PadT - rc.PadB)
+        mDebugOverlayPanel.AddView(line, x, cfgResolved.PadT, 1dip, fContentH - cfgResolved.PadT - cfgResolved.PadB)
         
         ' Column number
         Dim lbl As Label
@@ -2151,16 +2151,16 @@ Private Sub UpdateDebugOverlay(rc As GridResolvedConfig, iTotalRows As Int, fCon
         xl.TextColor = 0xAAFF0000
         xl.Font = xui.CreateDefaultFont(10)
         xl.Text = "C" & c
-        mDebugOverlayPanel.AddView(xl, x + 2dip, rc.PadT, 28dip, 12dip)
+        mDebugOverlayPanel.AddView(xl, x + 2dip, cfgResolved.PadT, 28dip, 12dip)
     Next
 
     ' Draw row lines
-    Dim yPos As Float = rc.PadT
+    Dim yPos As Float = cfgResolved.PadT
     For r = 1 To iTotalRows
         ' Draw horizontal line
         Dim lineH As B4XView = xui.CreatePanel("")
         lineH.Color = 0x550000FF
-        mDebugOverlayPanel.AddView(lineH, rc.PadL, yPos, mBase.Width - rc.PadL - rc.PadR, 1dip)
+        mDebugOverlayPanel.AddView(lineH, cfgResolved.PadL, yPos, mBase.Width - cfgResolved.PadL - cfgResolved.PadR, 1dip)
         
         ' Row number
         Dim lbl2 As Label
@@ -2169,9 +2169,9 @@ Private Sub UpdateDebugOverlay(rc As GridResolvedConfig, iTotalRows As Int, fCon
         yl.TextColor = 0xAA0000FF
         yl.Font = xui.CreateDefaultFont(10)
         yl.Text = "R" & r
-        mDebugOverlayPanel.AddView(yl, rc.PadL + 2dip, yPos + 2dip, 28dip, 12dip)
+        mDebugOverlayPanel.AddView(yl, cfgResolved.PadL + 2dip, yPos + 2dip, 28dip, 12dip)
         
-        yPos = yPos + mRowHeights.Get(r - 1) + rc.GapY
+        yPos = yPos + mRowHeights.Get(r - 1) + cfgResolved.GapY
     Next
 
     TryBringOverlayToFront
@@ -2192,21 +2192,21 @@ Private Sub RaiseAfterPlace(sKey As String, mInfo As Map)
     End If
 End Sub
 
-Private Sub BuildPlaceInfo(mRec As Map, gp As GridPlacement) As Map
+Private Sub BuildPlaceInfo(mRec As Map, placement As GridPlacement) As Map
     Dim info As Map
     info.Initialize
     info.Put("Key", mRec.Get("Key"))
     info.Put("ClassText", mRec.Get("ClassText"))
     info.Put("Visible", mRec.Get("Visible"))
     info.Put("Breakpoint", mLastActiveBreakpoint)
-    info.Put("Col", gp.Col)
-    info.Put("Row", gp.Row)
-    info.Put("ColSpan", gp.ColSpan)
-    info.Put("RowSpan", gp.RowSpan)
-    info.Put("X", gp.X)
-    info.Put("Y", gp.Y)
-    info.Put("W", gp.W)
-    info.Put("H", gp.H)
+    info.Put("Col", placement.Col)
+    info.Put("Row", placement.Row)
+    info.Put("ColSpan", placement.ColSpan)
+    info.Put("RowSpan", placement.RowSpan)
+    info.Put("X", placement.X)
+    info.Put("Y", placement.Y)
+    info.Put("W", placement.W)
+    info.Put("H", placement.H)
     Return info
 End Sub
 

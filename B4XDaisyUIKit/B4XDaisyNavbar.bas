@@ -1,4 +1,4 @@
-﻿B4A=true
+B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -79,6 +79,7 @@ Sub Class_Globals
 	Private mbTitleVisible As Boolean = True
 	Private mTitleLabel As B4XView
 	Private msTitleSlot As String = "start"
+	Private miTitleNaturalWidth As Int = 0
 
 	' Back button fields
 	Private mbBackVisible As Boolean = False
@@ -104,12 +105,19 @@ Sub Class_Globals
 	Private mLogoView As B4XView
 	Private msLogoPosition As String = "start"
 	Private mFabLastCreated As B4XDaisyFab
+	Private mMenuEntries As List
+	Private mLastMenuEntry As Map
+	Private mOpenMenuEntry As Map
+	Private mvMenuOverlayHost As B4XView
+	Private mpnlMenuOutside As B4XView
+	Private mpnlMenuPopup As B4XView
 	Private inResize As Boolean = False
 End Sub
 
 Public Sub Initialize(oCallback As Object, sEventName As String)
 	mCallBack = oCallback
 	mEventName = sEventName
+	mMenuEntries.Initialize
 End Sub
 
 Public Sub DesignerCreateView(oBase As Object, lblLbl As Label, mProps As Map)
@@ -167,6 +175,7 @@ Public Sub DesignerCreateView(oBase As Object, lblLbl As Label, mProps As Map)
 	End If
 	
 	Base_Resize(mBase.Width, mBase.Height)
+	BringToFront
 End Sub
 
 Private Sub CreateSlotPanel(sTag As String) As B4XView
@@ -417,7 +426,16 @@ Private Sub LayoutSlotFill(vSlot As B4XView, sAlignment As String)
 				Dim v As B4XView = vSlot.GetView(i)
 				Dim viewW As Int = v.Width
 				If IsViewInitialized(mTitleLabel) And v = mTitleLabel And (msTitleSlot = "start" Or msTitleSlot = "left") Then
-					viewW = Max(viewW, slotW - cursorX)
+					Dim iTrailingW As Int = 0
+					For j = i + 1 To vSlot.NumberOfViews - 1
+						iTrailingW = iTrailingW + vSlot.GetView(j).Width + gap
+					Next
+					If iTrailingW > 0 Then
+						Dim iBaseTitleW As Int = IIf(miTitleNaturalWidth > 0, miTitleNaturalWidth, viewW)
+						viewW = Min(iBaseTitleW, Max(1dip, slotW - cursorX - iTrailingW))
+					Else
+						viewW = Max(viewW, slotW - cursorX)
+					End If
 				End If
 				v.SetLayoutAnimated(0, cursorX, (slotH - v.Height) / 2, viewW, v.Height)
 				cursorX = cursorX + viewW + gap
@@ -557,6 +575,7 @@ End Sub
 ' Clears all views from the start slot, including system items (back, hamburger, logo, title)
 ' that belong to that slot. Resets tracked state for each removed system item.
 Public Sub ClearStartSlot
+	CleanupMenusForSlot("start")
 	' Reset system-item state for start slot
 	If mbBackVisible And IsViewInitialized(mBackView) Then
 		RemoveBackView
@@ -586,6 +605,7 @@ End Sub
 ' Clears all views from the center slot, including system items (logo, title)
 ' that belong to that slot. Resets tracked state for each removed system item.
 Public Sub ClearCenterSlot
+	CleanupMenusForSlot("center")
 	' Reset system-item state for center slot
 	If msLogoImage.Length > 0 And IsViewInitialized(mLogoView) And msLogoPosition = "center" Then
 		RemoveLogoView
@@ -607,6 +627,7 @@ End Sub
 ' Clears all views from the end slot, including system items (logo, title)
 ' that belong to that slot. Resets tracked state for each removed system item.
 Public Sub ClearEndSlot
+	CleanupMenusForSlot("end")
 	' Reset system-item state for end slot
 	If msLogoImage.Length > 0 And IsViewInitialized(mLogoView) And (msLogoPosition = "end" Or msLogoPosition = "right") Then
 		RemoveLogoView
@@ -667,6 +688,7 @@ Private Sub AddTitleToSlot(vSlot As B4XView, sTitle As String, sAlign As String)
 	Dim tw As Int = MeasureTextWidthDip(sTitle, fnt)
 	xl.Width = tw
 	xl.Height = 40dip
+	miTitleNaturalWidth = tw
 	
 	' Store reference to title label for runtime updates
 	mTitleLabel = xl
@@ -852,7 +874,8 @@ Private Sub RebuildSlot(vSlot As B4XView, sSlotName As String)
 			vSlot.AddView(mLogoView, 0, 0, miLogoWidth, miLogoHeight)
 		End If
 		If mbTitleVisible And msTitle.Length > 0 And IsViewInitialized(mTitleLabel) And (msTitleSlot = "start" Or msTitleSlot = "left") Then
-			vSlot.AddView(mTitleLabel, 0, 0, mTitleLabel.Width, mTitleLabel.Height)
+			Dim iTitleW As Int = IIf(miTitleNaturalWidth > 0, miTitleNaturalWidth, mTitleLabel.Width)
+			vSlot.AddView(mTitleLabel, 0, 0, iTitleW, mTitleLabel.Height)
 		End If
 	Else If sSlotName = "center" Then
 		' Order: Logo -> Title
@@ -1171,6 +1194,663 @@ Private Sub AddFabToSlot(vSlot As B4XView, sID As String, vOverlayHost As B4XVie
 	CallSubDelayed(Me, "RepositionFabAfterLayout")
 	
 	Return fab
+End Sub
+
+' Adds a circle icon button with a dropdown B4XDaisyMenu to the end slot by default.
+' Fires <sID>_ItemClick(oTag, sText) on the callback when a menu item is clicked.
+Public Sub AddMenu(sID As String, iSizeDip As Int, sIcon As String, iColor As Int, bGhost As Boolean) As B4XDaisyMenu
+	Return AddMenuToSlot(mEndSlot, "end", sID, iSizeDip, sIcon, iColor, bGhost, "end")
+End Sub
+
+' Adds a circle icon button with a dropdown B4XDaisyMenu to the start slot.
+Public Sub AddMenuToStart(sID As String, iSizeDip As Int, sIcon As String, iColor As Int, bGhost As Boolean) As B4XDaisyMenu
+	Return AddMenuToSlot(mStartSlot, "start", sID, iSizeDip, sIcon, iColor, bGhost, "start")
+End Sub
+
+' Adds a circle icon button with a dropdown B4XDaisyMenu to the center slot.
+Public Sub AddMenuToCenter(sID As String, iSizeDip As Int, sIcon As String, iColor As Int, bGhost As Boolean) As B4XDaisyMenu
+	Return AddMenuToSlot(mCenterSlot, "center", sID, iSizeDip, sIcon, iColor, bGhost, "center")
+End Sub
+
+' Adds a circle icon button with a dropdown B4XDaisyMenu to the end slot.
+Public Sub AddMenuToEnd(sID As String, iSizeDip As Int, sIcon As String, iColor As Int, bGhost As Boolean) As B4XDaisyMenu
+	Return AddMenuToSlot(mEndSlot, "end", sID, iSizeDip, sIcon, iColor, bGhost, "end")
+End Sub
+
+Private Sub AddMenuToSlot(vSlot As B4XView, sSlotName As String, sID As String, iSizeDip As Int, sIcon As String, iColor As Int, bGhost As Boolean, sPlacement As String) As B4XDaisyMenu
+	Dim emptyMenu As B4XDaisyMenu
+	If sID.Trim = "" Then
+		If B4XDaisyApp.DebugLogs Then Log("B4XDaisyNavbar.AddMenuToSlot: Menu ID cannot be blank")
+		Return emptyMenu
+	End If
+	If vSlot.IsInitialized = False Then Return emptyMenu
+	If mMenuEntries.IsInitialized = False Then mMenuEntries.Initialize
+
+	Dim sMenuIcon As String = sIcon.Trim
+	If sMenuIcon = "" Then sMenuIcon = "ellipsis-vertical-solid.svg"
+
+	Dim pnlWrap As Panel
+	pnlWrap.Initialize("")
+	Dim vWrap As B4XView = pnlWrap
+	vWrap.Color = xui.Color_Transparent
+	B4XDaisyVariants.DisableClipping(vWrap)
+	vSlot.AddView(vWrap, 0, 0, iSizeDip, iSizeDip)
+
+	Dim btnMenu As B4XDaisyButton
+	btnMenu.Initialize(Me, "NavbarMenuBtn")
+	btnMenu.setCircle(True)
+	btnMenu.setIconName(sMenuIcon)
+	btnMenu.setIconColor(iColor)
+	btnMenu.setText("")
+	If bGhost Then
+		btnMenu.setStyle("ghost")
+	Else
+		btnMenu.setStyle("solid")
+	End If
+	btnMenu.AddToParent(vWrap, 0, 0, iSizeDip, iSizeDip)
+	btnMenu.BringToFront
+
+	Dim menuComp As B4XDaisyMenu
+	menuComp.Initialize(Me, "NavbarMenu")
+	menuComp.SetPopupMode(True)
+	menuComp.Orientation = "vertical"
+	menuComp.Size = "md"
+	menuComp.BringToFront = True
+	menuComp.setWidth("w-52")
+	menuComp.Padding = "p-2"
+	menuComp.Rounded = "theme"
+	menuComp.RoundedBox = True
+	menuComp.Shadow = "sm"
+	menuComp.BackgroundColor = B4XDaisyVariants.GetTokenColor("--color-base-100", xui.Color_White)
+	menuComp.TextColor = B4XDaisyVariants.GetTokenColor("--color-base-content", xui.Color_RGB(44, 52, 64))
+
+	' Pre-materialize internal menu views so GetPreferredWidth/Height work before first open.
+	Dim pnlTmp As Panel
+	pnlTmp.Initialize("")
+	Dim vTmp As B4XView = pnlTmp
+	menuComp.AddToParent(vTmp, 0, 0, 200dip, 100dip)
+	menuComp.RemoveViewFromParent
+	menuComp.Visible = False
+
+	Dim mEntry As Map = CreateMap( _
+		"id": sID, _
+		"slot": vSlot, _
+		"slotName": sSlotName, _
+		"placement": sPlacement, _
+		"btn": btnMenu, _
+		"menu": menuComp)
+	btnMenu.setTag(mEntry)
+	mMenuEntries.Add(mEntry)
+	mLastMenuEntry = mEntry
+	Refresh
+	Return menuComp
+End Sub
+
+Public Sub GetMenu As B4XDaisyMenu
+	Dim emptyMenu As B4XDaisyMenu
+	If mLastMenuEntry.IsInitialized = False Then Return emptyMenu
+	Dim menuComp As B4XDaisyMenu = mLastMenuEntry.Get("menu")
+	Return menuComp
+End Sub
+
+Public Sub GetMenuByID(sID As String) As B4XDaisyMenu
+	Dim emptyMenu As B4XDaisyMenu
+	Dim mEntry As Map = GetMenuEntryByID(sID)
+	If mEntry.IsInitialized = False Then Return emptyMenu
+	Dim menuComp As B4XDaisyMenu = mEntry.Get("menu")
+	Return menuComp
+End Sub
+
+Public Sub GetMenuButton As B4XDaisyButton
+	Dim emptyBtn As B4XDaisyButton
+	If mLastMenuEntry.IsInitialized = False Then Return emptyBtn
+	Dim btnMenu As B4XDaisyButton = mLastMenuEntry.Get("btn")
+	Return btnMenu
+End Sub
+
+Public Sub GetMenuButtonByID(sID As String) As B4XDaisyButton
+	Dim emptyBtn As B4XDaisyButton
+	Dim mEntry As Map = GetMenuEntryByID(sID)
+	If mEntry.IsInitialized = False Then Return emptyBtn
+	Dim btnMenu As B4XDaisyButton = mEntry.Get("btn")
+	Return btnMenu
+End Sub
+
+Public Sub GetMenuIndicator As B4XDaisyIndicator
+	Dim emptyInd As B4XDaisyIndicator
+	If mLastMenuEntry.IsInitialized = False Then Return emptyInd
+	If mLastMenuEntry.ContainsKey("indicator") = False Then Return emptyInd
+	Dim ind As B4XDaisyIndicator = mLastMenuEntry.Get("indicator")
+	Return ind
+End Sub
+
+Public Sub GetMenuIndicatorByID(sID As String) As B4XDaisyIndicator
+	Dim emptyInd As B4XDaisyIndicator
+	Dim mEntry As Map = GetMenuEntryByID(sID)
+	If mEntry.IsInitialized = False Then Return emptyInd
+	If mEntry.ContainsKey("indicator") = False Then Return emptyInd
+	Dim ind As B4XDaisyIndicator = mEntry.Get("indicator")
+	Return ind
+End Sub
+
+Public Sub SetMenuBadge(sBadgeText As String, sBadgeVariant As String) As B4XDaisyIndicator
+	Return ApplyMenuBadgeToEntry(mLastMenuEntry, sBadgeText, sBadgeVariant)
+End Sub
+
+Public Sub SetMenuBadgeByID(sID As String, sBadgeText As String, sBadgeVariant As String) As B4XDaisyIndicator
+	Return ApplyMenuBadgeToEntry(GetMenuEntryByID(sID), sBadgeText, sBadgeVariant)
+End Sub
+
+Public Sub ClearMenuBadge
+	ClearMenuBadgeOnEntry(mLastMenuEntry)
+End Sub
+
+Public Sub ClearMenuBadgeByID(sID As String)
+	ClearMenuBadgeOnEntry(GetMenuEntryByID(sID))
+End Sub
+
+Public Sub SetMenuBadgePosition(sPosition As String)
+	ApplyMenuBadgePosition(mLastMenuEntry, sPosition)
+End Sub
+
+Public Sub SetMenuBadgePositionByID(sID As String, sPosition As String)
+	ApplyMenuBadgePosition(GetMenuEntryByID(sID), sPosition)
+End Sub
+
+Private Sub ResolveMenuBadgePosition(sPosition As String) As String
+	Dim sNorm As String = sPosition.ToLowerCase.Trim
+	Select Case sNorm
+		Case "left", "start", "top-left", "top-start"
+			Return "start"
+		Case "center", "middle"
+			Return "center"
+		Case Else
+			Return "end"
+	End Select
+End Sub
+
+Private Sub ApplyMenuBadgePosition(mEntry As Map, sPosition As String)
+	If mEntry.IsInitialized = False Then Return
+	Dim sPlace As String = ResolveMenuBadgePosition(sPosition)
+	mEntry.Put("badgePos", sPlace)
+	If mEntry.ContainsKey("indicator") Then
+		Dim ind As B4XDaisyIndicator = mEntry.Get("indicator")
+		If ind.IsInitialized Then
+			ind.HorizontalPlacement = sPlace
+			BringMenuIndicatorToFront(ind)
+		End If
+	End If
+End Sub
+
+Private Sub BringMenuIndicatorToFront(ind As B4XDaisyIndicator)
+	If ind.IsInitialized = False Then Return
+	ind.BringToFront
+	#If B4A
+	Dim vInd As B4XView = ind.View
+	If vInd.IsInitialized Then
+		Try
+			Dim fZ As Float = 8dip
+			Dim joInd As JavaObject = vInd
+			joInd.RunMethod("setTranslationZ", Array(fZ))
+		Catch
+			If B4XDaisyApp.DebugLogs Then Log("B4XDaisyNavbar.BringMenuIndicatorToFront: " & LastException.Message)
+		End Try
+	End If
+	#End If
+End Sub
+
+Private Sub GetMenuEntryByID(sID As String) As Map
+	Dim mEmpty As Map
+	If mMenuEntries.IsInitialized = False Then Return mEmpty
+	For Each mEntry As Map In mMenuEntries
+		Dim sEntryID As String = mEntry.GetDefault("id", "")
+		If sEntryID = sID Then Return mEntry
+	Next
+	Return mEmpty
+End Sub
+
+Private Sub ApplyMenuBadgeToEntry(mEntry As Map, sBadgeText As String, sBadgeVariant As String) As B4XDaisyIndicator
+	Dim emptyInd As B4XDaisyIndicator
+	If mEntry.IsInitialized = False Then Return emptyInd
+	Dim btnMenu As B4XDaisyButton = mEntry.Get("btn")
+	If btnMenu.IsInitialized = False Or btnMenu.mBase.IsInitialized = False Then Return emptyInd
+	Dim ind As B4XDaisyIndicator
+	If mEntry.ContainsKey("indicator") Then
+		ind = mEntry.Get("indicator")
+	End If
+	If ind.IsInitialized = False Then
+		ind.Initialize(Me, "")
+		ind.CreateView(16dip, 16dip)
+		mEntry.Put("indicator", ind)
+	End If
+	Dim sTrim As String = sBadgeText.Trim
+	ind.Clickable = False
+	ind.Rounded = "rounded-full"
+	ind.HorizontalPlacement = mEntry.GetDefault("badgePos", "end")
+	ind.VerticalPlacement = "top"
+	If sBadgeVariant.Trim.Length > 0 Then
+		ind.Variant = sBadgeVariant
+	Else
+		ind.Variant = "error"
+	End If
+	If sTrim.Length = 0 Then
+		ind.Counter = False
+		ind.Size = "xs"
+		ind.Text = ""
+	Else If IsNumber(sTrim) Then
+		ind.Counter = True
+		ind.CapValue = 99
+		ind.Size = "xs"
+		ind.Text = sTrim
+	Else
+		ind.Counter = False
+		ind.Size = "xs"
+		ind.Text = sTrim
+	End If
+	Dim iBtnW As Int = Max(1dip, btnMenu.mBase.Width)
+	Dim iIconDip As Int = btnMenu.getIconSize
+	If iIconDip <= 0 Then iIconDip = 16dip
+	Dim iAnchorW As Int = Max(16dip, Min(iBtnW, iIconDip))
+	Dim iAnchorLeft As Int = (iBtnW - iAnchorW) / 2
+	Dim iAnchorTop As Int = (Max(1dip, btnMenu.mBase.Height) - iAnchorW) / 2
+	Dim vTarget As B4XView = btnMenu.mBase
+	If btnMenu.mBase.Parent.IsInitialized Then
+		Dim vParentWrap As B4XView = btnMenu.mBase.Parent
+		Dim vAnchor As B4XView
+		If mEntry.ContainsKey("badgeAnchor") Then
+			vAnchor = mEntry.Get("badgeAnchor")
+		End If
+		If vAnchor.IsInitialized = False Then
+			Dim pnlAnchor As Panel
+			pnlAnchor.Initialize("")
+			vAnchor = pnlAnchor
+			vAnchor.Color = xui.Color_Transparent
+			#If B4A
+			Try
+				Dim joAnchor As JavaObject = vAnchor
+				joAnchor.RunMethod("setClickable", Array(False))
+				joAnchor.RunMethod("setFocusable", Array(False))
+			Catch
+				If B4XDaisyApp.DebugLogs Then Log("B4XDaisyNavbar.ApplyMenuBadgeToEntry: " & LastException.Message)
+			End Try
+			#End If
+			vParentWrap.AddView(vAnchor, iAnchorLeft, iAnchorTop, iAnchorW, iAnchorW)
+			mEntry.Put("badgeAnchor", vAnchor)
+		Else
+			vAnchor.SetLayoutAnimated(0, iAnchorLeft, iAnchorTop, iAnchorW, iAnchorW)
+		End If
+		vTarget = vAnchor
+	End If
+	ind.Visible = True
+	ind.AttachTo(vTarget)
+	BringMenuIndicatorToFront(ind)
+	Return ind
+End Sub
+
+Private Sub ClearMenuBadgeOnEntry(mEntry As Map)
+	If mEntry.IsInitialized = False Then Return
+	If mEntry.ContainsKey("indicator") = False Then Return
+	Dim ind As B4XDaisyIndicator = mEntry.Get("indicator")
+	If ind.IsInitialized Then
+		ind.Visible = False
+	End If
+End Sub
+
+Public Sub SetMenuOverlayHost(vHost As B4XView)
+	mvMenuOverlayHost = vHost
+End Sub
+
+Public Sub AddMenuItem(oTagValue As Object, sText As String) As Int
+	Dim menuComp As B4XDaisyMenu = GetMenu
+	If menuComp.IsInitialized = False Then Return -1
+	Return menuComp.AddItem(oTagValue, sText)
+End Sub
+
+Public Sub AddMenuIconItem(oTagValue As Object, sText As String, sIconName As String) As Int
+	Dim menuComp As B4XDaisyMenu = GetMenu
+	If menuComp.IsInitialized = False Then Return -1
+	Return menuComp.AddIconItem(oTagValue, sText, sIconName)
+End Sub
+
+Public Sub AddMenuBadgeItem(oTagValue As Object, sText As String, sBadgeText As String, sBadgeVariant As String) As Int
+	Dim menuComp As B4XDaisyMenu = GetMenu
+	If menuComp.IsInitialized = False Then Return -1
+	Return menuComp.AddBadgeItem(oTagValue, sText, sBadgeText, sBadgeVariant)
+End Sub
+
+Public Sub AddMenuIconBadgeItem(oTagValue As Object, sText As String, sIconName As String, sBadgeText As String, sBadgeVariant As String) As Int
+	Dim menuComp As B4XDaisyMenu = GetMenu
+	If menuComp.IsInitialized = False Then Return -1
+	Return menuComp.AddIconBadgeItem(oTagValue, sText, sIconName, sBadgeText, sBadgeVariant)
+End Sub
+
+Public Sub AddMenuAvatarItem(oTagValue As Object, sText As String, oAvatar As Object, sAvatarShape As String) As Int
+	Dim menuComp As B4XDaisyMenu = GetMenu
+	If menuComp.IsInitialized = False Then Return -1
+	Return menuComp.AddAvatarItem(oTagValue, sText, oAvatar, sAvatarShape)
+End Sub
+
+Public Sub AddMenuTitle(sText As String) As Int
+	Dim menuComp As B4XDaisyMenu = GetMenu
+	If menuComp.IsInitialized = False Then Return -1
+	Return menuComp.AddTitle(sText)
+End Sub
+
+Public Sub AddMenuDivider As Int
+	Dim menuComp As B4XDaisyMenu = GetMenu
+	If menuComp.IsInitialized = False Then Return -1
+	Return menuComp.AddDivider
+End Sub
+
+Public Sub AddMenuSubmenu(oTagValue As Object, sText As String, bInitiallyOpen As Boolean) As B4XDaisyMenu
+	Dim emptyMenu As B4XDaisyMenu
+	Dim menuComp As B4XDaisyMenu = GetMenu
+	If menuComp.IsInitialized = False Then Return emptyMenu
+	Return menuComp.AddSubmenu(oTagValue, sText, bInitiallyOpen)
+End Sub
+
+Public Sub AddMenuItems(lstItemsList As List)
+	Dim menuComp As B4XDaisyMenu = GetMenu
+	If menuComp.IsInitialized = False Then Return
+	menuComp.AddItems(lstItemsList)
+End Sub
+
+Public Sub ClearMenu
+	Dim menuComp As B4XDaisyMenu = GetMenu
+	If menuComp.IsInitialized = False Then Return
+	menuComp.Clear
+End Sub
+
+Public Sub CloseMenu
+	If mOpenMenuEntry.IsInitialized = False Then Return
+	Dim sClosedID As String = mOpenMenuEntry.GetDefault("id", "")
+	Dim menuComp As B4XDaisyMenu = mOpenMenuEntry.Get("menu")
+	If menuComp.IsInitialized Then
+		menuComp.Visible = False
+		menuComp.RemoveViewFromParent
+	End If
+	If mpnlMenuOutside.IsInitialized Then
+		mpnlMenuOutside.Visible = False
+		mpnlMenuOutside.RemoveViewFromParent
+	End If
+	If mpnlMenuPopup.IsInitialized Then
+		mpnlMenuPopup.Visible = False
+		mpnlMenuPopup.RemoveViewFromParent
+	End If
+	Dim mEmpty As Map
+	mOpenMenuEntry = mEmpty
+	If sClosedID.Length > 0 And xui.SubExists(mCallBack, sClosedID & "_Closed", 0) Then
+		CallSub(mCallBack, sClosedID & "_Closed")
+	End If
+End Sub
+
+Private Sub NavbarMenuBtn_Click(oTag As Object)
+	If oTag = Null Then Return
+	If (oTag Is Map) = False Then Return
+	Dim mEntry As Map = oTag
+	If mEntry.IsInitialized = False Then Return
+	If mOpenMenuEntry.IsInitialized Then
+		Dim sOpenID As String = mOpenMenuEntry.GetDefault("id", "")
+		Dim sEntryID As String = mEntry.GetDefault("id", "")
+		CloseMenu
+		If sOpenID = sEntryID Then Return
+	End If
+	OpenMenuEntry(mEntry)
+End Sub
+
+Private Sub OpenMenuEntry(mEntry As Map)
+	Dim vHost As B4XView = ResolveMenuOverlayHost
+	If vHost.IsInitialized = False Then Return
+	Dim menuComp As B4XDaisyMenu = mEntry.Get("menu")
+	Dim btnTrigger As B4XDaisyButton = mEntry.Get("btn")
+	If menuComp.IsInitialized = False Or btnTrigger.mBase.IsInitialized = False Then Return
+
+	If mpnlMenuOutside.IsInitialized = False Then
+		Dim pOut As Panel
+		pOut.Initialize("NavbarMenuOutside")
+		mpnlMenuOutside = pOut
+		mpnlMenuOutside.Color = xui.Color_Transparent
+	End If
+	If mpnlMenuPopup.IsInitialized = False Then
+		Dim pPop As Panel
+		pPop.Initialize("")
+		mpnlMenuPopup = pPop
+		mpnlMenuPopup.Color = xui.Color_Transparent
+	End If
+
+	Dim iHostW As Int = GetMenuViewWidth(vHost)
+	Dim iHostH As Int = GetMenuViewHeight(vHost)
+	If iHostW <= 0 Then iHostW = 100%x
+	If iHostH <= 0 Then iHostH = 100%y
+
+	If mpnlMenuOutside.Parent.IsInitialized Then mpnlMenuOutside.RemoveViewFromParent
+	If mpnlMenuPopup.Parent.IsInitialized Then mpnlMenuPopup.RemoveViewFromParent
+	vHost.AddView(mpnlMenuOutside, 0, 0, iHostW, iHostH)
+	vHost.AddView(mpnlMenuPopup, 0, 0, 1dip, 1dip)
+
+	mOpenMenuEntry = mEntry
+	PositionOpenMenu(vHost)
+
+	mpnlMenuOutside.Visible = True
+	mpnlMenuOutside.BringToFront
+	mpnlMenuPopup.Visible = True
+	mpnlMenuPopup.BringToFront
+	ApplyMenuLayerElevation(mpnlMenuPopup)
+	B4XDaisyVariants.DisableClippingRecursive(vHost)
+	B4XDaisyVariants.DisableClippingRecursive(mpnlMenuPopup)
+	If menuComp.View.IsInitialized Then menuComp.View.BringToFront
+
+	Dim sOpenedID As String = mEntry.GetDefault("id", "")
+	If sOpenedID.Length > 0 And xui.SubExists(mCallBack, sOpenedID & "_Opened", 0) Then
+		CallSub(mCallBack, sOpenedID & "_Opened")
+	End If
+End Sub
+
+Private Sub PositionOpenMenu(vHost As B4XView)
+	If mOpenMenuEntry.IsInitialized = False Then Return
+	Dim menuComp As B4XDaisyMenu = mOpenMenuEntry.Get("menu")
+	Dim btnTrigger As B4XDaisyButton = mOpenMenuEntry.Get("btn")
+	If menuComp.IsInitialized = False Or btnTrigger.mBase.IsInitialized = False Then Return
+
+	Dim iHostW As Int = Max(1dip, GetMenuViewWidth(vHost))
+	Dim iHostH As Int = Max(1dip, GetMenuViewHeight(vHost))
+	Dim iPopupW As Int = Max(72dip, menuComp.GetPreferredWidth)
+	Dim iPopupH As Int = Max(1dip, menuComp.GetPreferredHeight)
+	Dim iChromePad As Int = 6dip
+	Dim iGap As Int = 4dip
+
+	Dim mapTrig As Map = GetViewRectRelativeToHost(btnTrigger.mBase, vHost)
+	Dim iTrigLeft As Int = mapTrig.Get("left")
+	Dim iTrigTop As Int = mapTrig.Get("top")
+	Dim iTrigW As Int = mapTrig.Get("width")
+	Dim iTrigH As Int = mapTrig.Get("height")
+	Dim sPlacement As String = mOpenMenuEntry.GetDefault("placement", "end")
+
+	Dim iPopupLeft As Int
+	Select Case sPlacement
+		Case "center"
+			iPopupLeft = iTrigLeft + ((iTrigW - iPopupW) / 2)
+		Case "end"
+			iPopupLeft = iTrigLeft + iTrigW - iPopupW
+		Case Else
+			iPopupLeft = iTrigLeft
+	End Select
+	iPopupLeft = Max(iChromePad, Min(iPopupLeft, Max(iChromePad, iHostW - iPopupW - iChromePad)))
+
+	Dim iPopupTop As Int = iTrigTop + iTrigH + iGap
+	If iPopupTop + iPopupH + iChromePad > iHostH Then
+		Dim iAboveTop As Int = iTrigTop - iPopupH - iGap
+		If iAboveTop >= iChromePad Then
+			iPopupTop = iAboveTop
+		Else
+			iPopupTop = Max(iChromePad, iHostH - iPopupH - iChromePad)
+		End If
+	End If
+
+	mpnlMenuPopup.SetLayoutAnimated(0, iPopupLeft - iChromePad, iPopupTop - iChromePad, iPopupW + (iChromePad * 2), iPopupH + (iChromePad * 2))
+	menuComp.Visible = True
+	Dim vMenu As B4XView = menuComp.View
+	If vMenu.IsInitialized = False Or vMenu.Parent.IsInitialized = False Or vMenu.Parent <> mpnlMenuPopup Then
+		menuComp.AddToParent(mpnlMenuPopup, iChromePad, iChromePad, iPopupW, iPopupH)
+	Else
+		menuComp.SetLayoutAnimated(0, iChromePad, iChromePad, iPopupW, iPopupH)
+	End If
+	menuComp.Refresh
+End Sub
+
+Private Sub NavbarMenuOutside_Click
+	CloseMenu
+End Sub
+
+Private Sub NavbarMenu_ItemClick(oTag As Object, sText As String)
+	Dim sEventPrefix As String = ""
+	If mOpenMenuEntry.IsInitialized Then
+		sEventPrefix = mOpenMenuEntry.GetDefault("id", "")
+	End If
+	CloseMenu
+	If sEventPrefix.Length > 0 And xui.SubExists(mCallBack, sEventPrefix & "_ItemClick", 2) Then
+		CallSub3(mCallBack, sEventPrefix & "_ItemClick", oTag, sText)
+	End If
+End Sub
+
+Private Sub NavbarMenu_SubmenuToggle(oTag As Object, bOpen As Boolean)
+	If mOpenMenuEntry.IsInitialized Then
+		Dim vHost As B4XView = ResolveMenuOverlayHost
+		If vHost.IsInitialized Then PositionOpenMenu(vHost)
+		Dim sEventPrefix As String = mOpenMenuEntry.GetDefault("id", "")
+		If sEventPrefix.Length > 0 And xui.SubExists(mCallBack, sEventPrefix & "_SubmenuToggle", 2) Then
+			CallSub3(mCallBack, sEventPrefix & "_SubmenuToggle", oTag, bOpen)
+		End If
+	End If
+End Sub
+
+Private Sub ResolveMenuOverlayHost As B4XView
+	Dim vEmpty As B4XView
+	If mvMenuOverlayHost.IsInitialized Then Return mvMenuOverlayHost
+	If mBase.IsInitialized = False Then Return vEmpty
+	Dim vIter As B4XView = mBase
+	Dim iNavbarH As Int = Max(1dip, GetMenuViewHeight(mBase))
+	Do While vIter.IsInitialized
+		If vIter.Parent.IsInitialized = False Then Exit
+		vIter = vIter.Parent
+		Dim iW As Int = GetMenuViewWidth(vIter)
+		Dim iH As Int = GetMenuViewHeight(vIter)
+		If iW > 0 And iH > (iNavbarH + 16dip) Then Return vIter
+	Loop
+	If mBase.Parent.IsInitialized Then Return mBase.Parent
+	Return vEmpty
+End Sub
+
+Private Sub GetViewRectRelativeToHost(vTarget As B4XView, vHost As B4XView) As Map
+	Dim iLeft As Int = 0
+	Dim iTop As Int = 0
+	Dim vCur As B4XView = vTarget
+	Do While vCur.IsInitialized
+		If vCur = vHost Then Exit
+		iLeft = iLeft + GetMenuViewLeft(vCur)
+		iTop = iTop + GetMenuViewTop(vCur)
+		If vCur.Parent.IsInitialized = False Then Exit
+		vCur = vCur.Parent
+	Loop
+	Return CreateMap("left": iLeft, "top": iTop, "width": GetMenuViewWidth(vTarget), "height": GetMenuViewHeight(vTarget))
+End Sub
+
+Private Sub GetMenuViewLeft(vView As B4XView) As Int
+	#If B4A
+	Try
+		Return vView.Left
+	Catch
+		If B4XDaisyApp.DebugLogs Then Log("B4XDaisyNavbar.GetMenuViewLeft: " & LastException.Message)
+		Dim joView As JavaObject = vView
+		Return joView.RunMethod("getLeft", Null)
+	End Try
+	#Else
+	Return vView.Left
+	#End If
+End Sub
+
+Private Sub GetMenuViewTop(vView As B4XView) As Int
+	#If B4A
+	Try
+		Return vView.Top
+	Catch
+		If B4XDaisyApp.DebugLogs Then Log("B4XDaisyNavbar.GetMenuViewTop: " & LastException.Message)
+		Dim joView As JavaObject = vView
+		Return joView.RunMethod("getTop", Null)
+	End Try
+	#Else
+	Return vView.Top
+	#End If
+End Sub
+
+Private Sub GetMenuViewWidth(vView As B4XView) As Int
+	#If B4A
+	Try
+		Dim iW As Int = vView.Width
+		If iW > 0 Then Return iW
+		Dim joView As JavaObject = vView
+		Return joView.RunMethod("getWidth", Null)
+	Catch
+		If B4XDaisyApp.DebugLogs Then Log("B4XDaisyNavbar.GetMenuViewWidth: " & LastException.Message)
+		Return 0
+	End Try
+	#Else
+	Return vView.Width
+	#End If
+End Sub
+
+Private Sub GetMenuViewHeight(vView As B4XView) As Int
+	#If B4A
+	Try
+		Dim iH As Int = vView.Height
+		If iH > 0 Then Return iH
+		Dim joView As JavaObject = vView
+		Return joView.RunMethod("getHeight", Null)
+	Catch
+		If B4XDaisyApp.DebugLogs Then Log("B4XDaisyNavbar.GetMenuViewHeight: " & LastException.Message)
+		Return 0
+	End Try
+	#Else
+	Return vView.Height
+	#End If
+End Sub
+
+Private Sub ApplyMenuLayerElevation(vView As B4XView)
+	#If B4A
+	Try
+		Dim fElev As Float = 20dip
+		Dim joView As JavaObject = vView
+		joView.RunMethod("setElevation", Array(fElev))
+		joView.RunMethod("setTranslationZ", Array(fElev))
+	Catch
+		If B4XDaisyApp.DebugLogs Then Log("B4XDaisyNavbar.ApplyMenuLayerElevation: " & LastException.Message)
+	End Try
+	#End If
+End Sub
+
+Private Sub CleanupMenusForSlot(sSlotName As String)
+	If mMenuEntries.IsInitialized = False Then Return
+	If mOpenMenuEntry.IsInitialized Then
+		Dim sOpenSlot As String = mOpenMenuEntry.GetDefault("slotName", "")
+		If sSlotName = "" Or sOpenSlot = sSlotName Then
+			CloseMenu
+		End If
+	End If
+	For i = mMenuEntries.Size - 1 To 0 Step -1
+		Dim mEntry As Map = mMenuEntries.Get(i)
+		Dim sEntrySlot As String = mEntry.GetDefault("slotName", "")
+		If sSlotName = "" Or sEntrySlot = sSlotName Then
+			If mLastMenuEntry.IsInitialized Then
+				Dim sLastID As String = mLastMenuEntry.GetDefault("id", "")
+				Dim sEntryID As String = mEntry.GetDefault("id", "")
+				If sLastID = sEntryID Then
+					Dim mEmpty As Map
+					mLastMenuEntry = mEmpty
+				End If
+			End If
+			mMenuEntries.RemoveAt(i)
+		End If
+	Next
 End Sub
 
 Private Sub Refresh
@@ -1600,6 +2280,7 @@ Public Sub GetComputedHeight As Int
 End Sub
 
 Public Sub RemoveViewFromParent
+	CleanupMenusForSlot("")
 	If mBase.IsInitialized Then mBase.RemoveViewFromParent
 End Sub
 
@@ -1650,6 +2331,7 @@ Public Sub AddToParent(vParent As B4XView, iLeft As Int, iTop As Int, iWidth As 
 		vParent.AddView(mBase, iLeft, iTop, w, h)
 		Base_Resize(w, h)
 	End If
+	BringToFront
 	Return mBase
 End Sub
 

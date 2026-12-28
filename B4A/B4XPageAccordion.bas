@@ -142,15 +142,15 @@ End Sub
 ''' Standardized content creator for accordion items.
 ''' Uses text-sm and removes double padding for better alignment.
 ''' </summary>
-Private Sub AddContent(Col As B4XDaisyCollapse, Text As String)
+Private Sub AddContent(colAccordion As B4XDaisyCollapse, sText As String)
     Dim txt As B4XDaisyText
     txt.Initialize(Me, "")
-    txt.Text = Text
+    txt.Text = sText
     txt.TextSize = "text-sm"
     ' Use 0dip left because the CollapseContent container already provides 16dip padding.
     ' This ensures perfect vertical alignment with the title text.
-    txt.AddToParent(Col.getContentView, 0dip, 8dip, Col.getContentView.Width, 60dip)
-    Col.RefreshContent
+    txt.AddToParent(colAccordion.getContentView, 0dip, 8dip, colAccordion.getContentView.Width, 60dip)
+    colAccordion.RefreshContent
 End Sub
 #End Region
 

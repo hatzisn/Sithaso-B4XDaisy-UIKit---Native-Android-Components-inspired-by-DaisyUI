@@ -43,6 +43,7 @@ Sub Class_Globals
 	Public TooltipPage As B4XPageTooltip
 	Public SegmentPage As B4XPageSegment
 	Public ColorWheelPage As B4XPageColorWheel
+	Public CalendarPage As B4XPageCalendar
 	Public SignaturePadPage As B4XPageSignaturePad
 	Public SheetModalPage As B4XPageSheetModal
 	
@@ -96,6 +97,7 @@ Sub Class_Globals
 	Public RatingPage As B4XPageRating
 	Public TextareaPage As B4XPageTextarea
 	Public SelectPage As B4XPageSelect
+	Public FormPage As B4XPageForm
 	Public PickerPage As B4XPagePicker
 	Public RadioGroupPage As B4XPageRadioGroup
 	Public CheckboxGroupPage As B4XPageCheckboxGroup
@@ -118,9 +120,10 @@ Sub Class_Globals
 	Public DrawerTreePage As B4XPageDrawerTree
 	Public DrawerRailPage As B4XPageDrawerRail
 	Public DrawerDockPage As B4XPageDrawerDock
-	Public NativeDialogsPage As B4XPageNativeDialogs
 	Public DeclarativeDemoPage As B4XPageDeclarativeDemo
 	Public FlexLayoutDemoPage As B4XPageFlexLayoutDemo
+	Public CodeViewPage As B4XPageCodeView
+	Public FocusPage As B4XPageFocus
 End Sub
 
 Public Sub Initialize
@@ -148,8 +151,8 @@ Private Sub B4XPage_Created (Root1 As B4XView)
 	'load the other pages
 	Wait For (ShowSplashScreen) Complete (Unused As Boolean)
 
-	'Show declarativedemo as the app start page.
-	ShowPageWithLoader("declarativedemo")
+	'Show dashboard as the app start page.
+	ShowPageWithLoader("dashboard")
 	'just check if animations are enabled
 	Dim bHasAnimation As Boolean = B4XDaisyVariants.AreSystemAnimationsEnabled
 	If B4XDaisyApp.DebugLogs Then Log($"Animation Enabled: ${bHasAnimation}"$)
@@ -179,209 +182,515 @@ Sub ShowSplashScreen As ResumableSub
 	#If B4i
 		Main.NavControl.NavigationBarVisible = False
 	#End If
-	'
-	ChatPage.Initialize
-	AlertPage.Initialize
-	AvatarPage.Initialize
-	BadgePage.Initialize
-	CardPage.Initialize
-	KbdPage.Initialize
-	DividerPage.Initialize
-	IndicatorPage.Initialize
-	StatusPage.Initialize
-	LoadingPage.Initialize
-	MaskPage.Initialize
-	StackPage.Initialize
-	SvgIconPage.Initialize
-	SwapPage.Initialize
-	RadialProgressPage.Initialize
-	ProgressPage.Initialize
-	ButtonPage.Initialize
-	HeroPage.Initialize
-	CarouselPage.Initialize
-	OverlayPage.Initialize
-	CollapsePage.Initialize
-	AccordionPage.Initialize
-	CountdownPage.Initialize
-	DiffPage.Initialize
-	ListPage.Initialize
-	List1KPage.Initialize
-	SkeletonPage.Initialize
-	StatPage.Initialize
-	InfoCardPage.Initialize
-	FabPage.Initialize
-	FabBasicPage.Initialize
-	FabNavbarPage.Initialize
-	FabFlowerPage.Initialize
-	BoomMenuPage.Initialize
+	'ponytail: register only dashboard at startup; demo pages register lazily on navigation in EnsurePageRegistered to avoid cold-start ART verification ANRs
 	Sleep(0)
-	MenuPage.Initialize
-	MenuRuntimePage.Initialize
-	MenuRuntime2Page.Initialize
-	DropdownPage.Initialize
-	ModalPage.Initialize
-	LinkPage.Initialize
-	BreadcrumbsPage.Initialize
-	DockPage.Initialize
-	PaginationPage.Initialize
-	StepsPage.Initialize
-	TabPage.Initialize
-	TextPage.Initialize
-	InputPage.Initialize
-	OTPPage.Initialize
-	CheckboxPage.Initialize
-	RadioPage.Initialize
-	TogglePage.Initialize
-	RangePage.Initialize
-	RatingPage.Initialize
-	TextareaPage.Initialize
-	SelectPage.Initialize
-	PickerPage.Initialize
-	RadioGroupPage.Initialize
-	CheckboxGroupPage.Initialize
-	ToggleGroupPage.Initialize
-	IconButtonPage.Initialize
-	FileInputPage.Initialize
-	MediaPickerPage.Initialize
-	FilterPage.Initialize
-	DrawerPage.Initialize
-	DrawerTreePage.Initialize
-	DrawerRailPage.Initialize
-	DrawerDockPage.Initialize
-	Sleep(0)
-
-	NativeDialogsPage.Initialize
-	DashboardPage.Initialize
-	ActionSheetPage.Initialize
-	ToastPage.Initialize
-	TooltipPage.Initialize
-	SegmentPage.Initialize
-	ColorWheelPage.Initialize
-	SignaturePadPage.Initialize
-	SheetModalPage.Initialize
-	NavbarPage.Initialize
-	WindowPage.Initialize
-	FieldSetPage.Initialize
-	CanvasSpinner.Initialize
-	AuraPage.Initialize
-	EasingPage.Initialize
-	TextRotatePage.Initialize
-	TimelinePage.Initialize
-	Hover3dPage.Initialize
-	SweetAlertPage.Initialize
-	SweetAlertInputsPage.Initialize
-	PageScrollDemo.Initialize
-	
-	NavScrollDockPage.Initialize
-	EnjoyHintPage.Initialize
-	ShineButtonPage.Initialize
-	TagSpherePage.Initialize
-	PDFViewPage.Initialize
-	DualRangePage.Initialize
-	DeclarativeDemoPage.Initialize
-	FlexLayoutDemoPage.Initialize
-	Sleep(0)
-	
-	
-	B4XPages.AddPage("stat", StatPage)
-	B4XPages.AddPage("infocard", InfoCardPage)
-	B4XPages.AddPage("chat", ChatPage)
-	B4XPages.AddPage("alert", AlertPage)
-	B4XPages.AddPage("avatar", AvatarPage)
-	B4XPages.AddPage("badge", BadgePage)
-	B4XPages.AddPage("card", CardPage)
-	B4XPages.AddPage("Drawer", DrawerPage)
-	B4XPages.AddPage("drawertree", DrawerTreePage)
-	B4XPages.AddPage("drawerrail", DrawerRailPage)
-	B4XPages.AddPage("drawerdock", DrawerDockPage)
-	B4XPages.AddPage("filter", FilterPage)
-	B4XPages.AddPage("file-input", FileInputPage)
-	B4XPages.AddPage("media-picker", MediaPickerPage)
-	B4XPages.AddPage("checkbox-group", CheckboxGroupPage)
-	B4XPages.AddPage("toggle-group", ToggleGroupPage)
-	B4XPages.AddPage("radio-group", RadioGroupPage)
-	B4XPages.AddPage("select", SelectPage)
-	B4XPages.AddPage("picker", PickerPage)
-	B4XPages.AddPage("rating", RatingPage)
-	B4XPages.AddPage("textarea", TextareaPage)
-	B4XPages.AddPage("range", RangePage)
-	B4XPages.AddPage("dualrange", DualRangePage)
-	B4XPages.AddPage("toggle", TogglePage)
-	B4XPages.AddPage("radio", RadioPage)
-	B4XPages.AddPage("checkbox", CheckboxPage)
-	B4XPages.AddPage("input", InputPage)
-	B4XPages.AddPage("otp", OTPPage)
-	B4XPages.AddPage("typography", TextPage)
-	B4XPages.AddPage("tab", TabPage)
-	B4XPages.AddPage("steps", StepsPage)
-	B4XPages.AddPage("dock", DockPage)
-	B4XPages.AddPage("pagination", PaginationPage)
-	B4XPages.AddPage("breadcrumbs", BreadcrumbsPage)
-	B4XPages.AddPage("link", LinkPage)
-	B4XPages.AddPage("modal", ModalPage)
-	B4XPages.AddPage("dropdown", DropdownPage)
-	B4XPages.AddPage("menu", MenuPage)
-	B4XPages.AddPage("menu_runtime", MenuRuntimePage)
-	B4XPages.AddPage("menu_runtime2", MenuRuntime2Page)
-	B4XPages.AddPage("fab", FabPage)
-	B4XPages.AddPage("fab_basic", FabBasicPage)
-	B4XPages.AddPage("fab_navbar", FabNavbarPage)
-	B4XPages.AddPage("fab_flower", FabFlowerPage)
-	B4XPages.AddPage("boommenu", BoomMenuPage)
-	B4XPages.AddPage("diff", DiffPage)
-	B4XPages.AddPage("list", ListPage)
-	B4XPages.AddPage("list1k", List1KPage)
-	B4XPages.AddPage("dashboard", DashboardPage)
-	B4XPages.AddPage("actionsheet", ActionSheetPage)
-	B4XPages.AddPage("sheetmodal", SheetModalPage)
-	B4XPages.AddPage("skeleton", SkeletonPage)
-	B4XPages.AddPage("hero", HeroPage)
-	B4XPages.AddPage("button", ButtonPage)
-	B4XPages.AddPage("kbd", KbdPage)
-	B4XPages.AddPage("divider", DividerPage)
-	B4XPages.AddPage("indicator", IndicatorPage)
-	B4XPages.AddPage("status", StatusPage)
-	B4XPages.AddPage("loading", LoadingPage)
-	B4XPages.AddPage("mask", MaskPage)
-	B4XPages.AddPage("stack", StackPage)
-	B4XPages.AddPage("svg_icon", SvgIconPage)
-	B4XPages.AddPage("swap", SwapPage)
-	B4XPages.AddPage("radialprogress", RadialProgressPage)
-	B4XPages.AddPage("progress", ProgressPage)
-	B4XPages.AddPage("toast", ToastPage)
-	B4XPages.AddPage("tooltip", TooltipPage)
-	B4XPages.AddPage("segment", SegmentPage)
-	B4XPages.AddPage("colorwheel", ColorWheelPage)
-	B4XPages.AddPage("signaturepad", SignaturePadPage)
-	B4XPages.AddPage("navbar", NavbarPage)
-	B4XPages.AddPage("window", WindowPage)
-	B4XPages.AddPage("fieldset", FieldSetPage)
-	B4XPages.AddPage("carousel", CarouselPage)
-	B4XPages.AddPage("overlay", OverlayPage)
-	B4XPages.AddPage("collapse", CollapsePage)
-	B4XPages.AddPage("accordion", AccordionPage)
-	B4XPages.AddPage("countdown", CountdownPage)
-	B4XPages.AddPage("cspinner", CanvasSpinner)
-	B4XPages.AddPage("aura", AuraPage)
-	B4XPages.AddPage("easing", EasingPage)
-	B4XPages.AddPage("textrotate", TextRotatePage)
-	B4XPages.AddPage("timeline", TimelinePage)
-	B4XPages.AddPage("hover3d", Hover3dPage)
-	B4XPages.AddPage("iconbutton", IconButtonPage)
-	B4XPages.AddPage("sweetalert", SweetAlertPage)
-	B4XPages.AddPage("sweetalertinputs", SweetAlertInputsPage)
-	B4XPages.AddPage("pdfview", PDFViewPage)
-	B4XPages.AddPage("pagescrolldemo", PageScrollDemo)
-	
-	B4XPages.AddPage("navscrolldock", NavScrollDockPage)
-	B4XPages.AddPage("enjoyhint", EnjoyHintPage)
-	B4XPages.AddPage("shinebutton", ShineButtonPage)
-	B4XPages.AddPage("tagsphere", TagSpherePage)
-
-	B4XPages.AddPage("nativedialogs", NativeDialogsPage)
-	B4XPages.AddPage("declarativedemo", DeclarativeDemoPage)
-	B4XPages.AddPage("flexlayoutdemo", FlexLayoutDemoPage)
+	If Not(DashboardPage.IsInitialized) Then
+		DashboardPage.Initialize
+		B4XPages.AddPage("dashboard", DashboardPage)
+	End If
 	Return True
+End Sub
+
+Private Sub EnsurePageRegistered(sPageId As String)
+	If sPageId = Null Then Return
+	Dim sKey As String = sPageId.ToLowerCase.Trim
+	Select Case sKey
+		Case "dashboard"
+			If Not(DashboardPage.IsInitialized) Then
+				DashboardPage.Initialize
+				B4XPages.AddPage("dashboard", DashboardPage)
+			End If
+		Case "stat"
+			If Not(StatPage.IsInitialized) Then
+				StatPage.Initialize
+				B4XPages.AddPage("stat", StatPage)
+			End If
+		Case "infocard"
+			If Not(InfoCardPage.IsInitialized) Then
+				InfoCardPage.Initialize
+				B4XPages.AddPage("infocard", InfoCardPage)
+			End If
+		Case "chat"
+			If Not(ChatPage.IsInitialized) Then
+				ChatPage.Initialize
+				B4XPages.AddPage("chat", ChatPage)
+			End If
+		Case "alert"
+			If Not(AlertPage.IsInitialized) Then
+				AlertPage.Initialize
+				B4XPages.AddPage("alert", AlertPage)
+			End If
+		Case "avatar"
+			If Not(AvatarPage.IsInitialized) Then
+				AvatarPage.Initialize
+				B4XPages.AddPage("avatar", AvatarPage)
+			End If
+		Case "badge"
+			If Not(BadgePage.IsInitialized) Then
+				BadgePage.Initialize
+				B4XPages.AddPage("badge", BadgePage)
+			End If
+		Case "card"
+			If Not(CardPage.IsInitialized) Then
+				CardPage.Initialize
+				B4XPages.AddPage("card", CardPage)
+			End If
+		Case "drawer"
+			If Not(DrawerPage.IsInitialized) Then
+				DrawerPage.Initialize
+				B4XPages.AddPage("Drawer", DrawerPage)
+			End If
+		Case "drawertree"
+			If Not(DrawerTreePage.IsInitialized) Then
+				DrawerTreePage.Initialize
+				B4XPages.AddPage("drawertree", DrawerTreePage)
+			End If
+		Case "drawerrail"
+			If Not(DrawerRailPage.IsInitialized) Then
+				DrawerRailPage.Initialize
+				B4XPages.AddPage("drawerrail", DrawerRailPage)
+			End If
+		Case "drawerdock"
+			If Not(DrawerDockPage.IsInitialized) Then
+				DrawerDockPage.Initialize
+				B4XPages.AddPage("drawerdock", DrawerDockPage)
+			End If
+		Case "filter"
+			If Not(FilterPage.IsInitialized) Then
+				FilterPage.Initialize
+				B4XPages.AddPage("filter", FilterPage)
+			End If
+		Case "file-input"
+			If Not(FileInputPage.IsInitialized) Then
+				FileInputPage.Initialize
+				B4XPages.AddPage("file-input", FileInputPage)
+			End If
+		Case "media-picker"
+			If Not(MediaPickerPage.IsInitialized) Then
+				MediaPickerPage.Initialize
+				B4XPages.AddPage("media-picker", MediaPickerPage)
+			End If
+		Case "checkbox-group"
+			If Not(CheckboxGroupPage.IsInitialized) Then
+				CheckboxGroupPage.Initialize
+				B4XPages.AddPage("checkbox-group", CheckboxGroupPage)
+			End If
+		Case "toggle-group"
+			If Not(ToggleGroupPage.IsInitialized) Then
+				ToggleGroupPage.Initialize
+				B4XPages.AddPage("toggle-group", ToggleGroupPage)
+			End If
+		Case "radio-group"
+			If Not(RadioGroupPage.IsInitialized) Then
+				RadioGroupPage.Initialize
+				B4XPages.AddPage("radio-group", RadioGroupPage)
+			End If
+		Case "select"
+			If Not(SelectPage.IsInitialized) Then
+				SelectPage.Initialize
+				B4XPages.AddPage("select", SelectPage)
+			End If
+		Case "form"
+			If Not(FormPage.IsInitialized) Then
+				FormPage.Initialize
+				B4XPages.AddPage("form", FormPage)
+			End If
+		Case "picker"
+			If Not(PickerPage.IsInitialized) Then
+				PickerPage.Initialize
+				B4XPages.AddPage("picker", PickerPage)
+			End If
+		Case "rating"
+			If Not(RatingPage.IsInitialized) Then
+				RatingPage.Initialize
+				B4XPages.AddPage("rating", RatingPage)
+			End If
+		Case "textarea"
+			If Not(TextareaPage.IsInitialized) Then
+				TextareaPage.Initialize
+				B4XPages.AddPage("textarea", TextareaPage)
+			End If
+		Case "range"
+			If Not(RangePage.IsInitialized) Then
+				RangePage.Initialize
+				B4XPages.AddPage("range", RangePage)
+			End If
+		Case "dualrange"
+			If Not(DualRangePage.IsInitialized) Then
+				DualRangePage.Initialize
+				B4XPages.AddPage("dualrange", DualRangePage)
+			End If
+		Case "toggle"
+			If Not(TogglePage.IsInitialized) Then
+				TogglePage.Initialize
+				B4XPages.AddPage("toggle", TogglePage)
+			End If
+		Case "radio"
+			If Not(RadioPage.IsInitialized) Then
+				RadioPage.Initialize
+				B4XPages.AddPage("radio", RadioPage)
+			End If
+		Case "checkbox"
+			If Not(CheckboxPage.IsInitialized) Then
+				CheckboxPage.Initialize
+				B4XPages.AddPage("checkbox", CheckboxPage)
+			End If
+		Case "input"
+			If Not(InputPage.IsInitialized) Then
+				InputPage.Initialize
+				B4XPages.AddPage("input", InputPage)
+			End If
+		Case "otp"
+			If Not(OTPPage.IsInitialized) Then
+				OTPPage.Initialize
+				B4XPages.AddPage("otp", OTPPage)
+			End If
+		Case "typography"
+			If Not(TextPage.IsInitialized) Then
+				TextPage.Initialize
+				B4XPages.AddPage("typography", TextPage)
+			End If
+		Case "tab"
+			If Not(TabPage.IsInitialized) Then
+				TabPage.Initialize
+				B4XPages.AddPage("tab", TabPage)
+			End If
+		Case "steps"
+			If Not(StepsPage.IsInitialized) Then
+				StepsPage.Initialize
+				B4XPages.AddPage("steps", StepsPage)
+			End If
+		Case "dock"
+			If Not(DockPage.IsInitialized) Then
+				DockPage.Initialize
+				B4XPages.AddPage("dock", DockPage)
+			End If
+		Case "pagination"
+			If Not(PaginationPage.IsInitialized) Then
+				PaginationPage.Initialize
+				B4XPages.AddPage("pagination", PaginationPage)
+			End If
+		Case "breadcrumbs"
+			If Not(BreadcrumbsPage.IsInitialized) Then
+				BreadcrumbsPage.Initialize
+				B4XPages.AddPage("breadcrumbs", BreadcrumbsPage)
+			End If
+		Case "link"
+			If Not(LinkPage.IsInitialized) Then
+				LinkPage.Initialize
+				B4XPages.AddPage("link", LinkPage)
+			End If
+		Case "modal"
+			If Not(ModalPage.IsInitialized) Then
+				ModalPage.Initialize
+				B4XPages.AddPage("modal", ModalPage)
+			End If
+		Case "dropdown"
+			If Not(DropdownPage.IsInitialized) Then
+				DropdownPage.Initialize
+				B4XPages.AddPage("dropdown", DropdownPage)
+			End If
+		Case "menu"
+			If Not(MenuPage.IsInitialized) Then
+				MenuPage.Initialize
+				B4XPages.AddPage("menu", MenuPage)
+			End If
+		Case "menu_runtime"
+			If Not(MenuRuntimePage.IsInitialized) Then
+				MenuRuntimePage.Initialize
+				B4XPages.AddPage("menu_runtime", MenuRuntimePage)
+			End If
+		Case "menu_runtime2"
+			If Not(MenuRuntime2Page.IsInitialized) Then
+				MenuRuntime2Page.Initialize
+				B4XPages.AddPage("menu_runtime2", MenuRuntime2Page)
+			End If
+		Case "fab"
+			If Not(FabPage.IsInitialized) Then
+				FabPage.Initialize
+				B4XPages.AddPage("fab", FabPage)
+			End If
+		Case "fab_basic"
+			If Not(FabBasicPage.IsInitialized) Then
+				FabBasicPage.Initialize
+				B4XPages.AddPage("fab_basic", FabBasicPage)
+			End If
+		Case "fab_navbar"
+			If Not(FabNavbarPage.IsInitialized) Then
+				FabNavbarPage.Initialize
+				B4XPages.AddPage("fab_navbar", FabNavbarPage)
+			End If
+		Case "fab_flower"
+			If Not(FabFlowerPage.IsInitialized) Then
+				FabFlowerPage.Initialize
+				B4XPages.AddPage("fab_flower", FabFlowerPage)
+			End If
+		Case "boommenu"
+			If Not(BoomMenuPage.IsInitialized) Then
+				BoomMenuPage.Initialize
+				B4XPages.AddPage("boommenu", BoomMenuPage)
+			End If
+		Case "diff"
+			If Not(DiffPage.IsInitialized) Then
+				DiffPage.Initialize
+				B4XPages.AddPage("diff", DiffPage)
+			End If
+		Case "list"
+			If Not(ListPage.IsInitialized) Then
+				ListPage.Initialize
+				B4XPages.AddPage("list", ListPage)
+			End If
+		Case "list1k"
+			If Not(List1KPage.IsInitialized) Then
+				List1KPage.Initialize
+				B4XPages.AddPage("list1k", List1KPage)
+			End If
+		Case "actionsheet"
+			If Not(ActionSheetPage.IsInitialized) Then
+				ActionSheetPage.Initialize
+				B4XPages.AddPage("actionsheet", ActionSheetPage)
+			End If
+		Case "sheetmodal"
+			If Not(SheetModalPage.IsInitialized) Then
+				SheetModalPage.Initialize
+				B4XPages.AddPage("sheetmodal", SheetModalPage)
+			End If
+		Case "skeleton"
+			If Not(SkeletonPage.IsInitialized) Then
+				SkeletonPage.Initialize
+				B4XPages.AddPage("skeleton", SkeletonPage)
+			End If
+		Case "hero"
+			If Not(HeroPage.IsInitialized) Then
+				HeroPage.Initialize
+				B4XPages.AddPage("hero", HeroPage)
+			End If
+		Case "button"
+			If Not(ButtonPage.IsInitialized) Then
+				ButtonPage.Initialize
+				B4XPages.AddPage("button", ButtonPage)
+			End If
+		Case "kbd"
+			If Not(KbdPage.IsInitialized) Then
+				KbdPage.Initialize
+				B4XPages.AddPage("kbd", KbdPage)
+			End If
+		Case "divider"
+			If Not(DividerPage.IsInitialized) Then
+				DividerPage.Initialize
+				B4XPages.AddPage("divider", DividerPage)
+			End If
+		Case "indicator"
+			If Not(IndicatorPage.IsInitialized) Then
+				IndicatorPage.Initialize
+				B4XPages.AddPage("indicator", IndicatorPage)
+			End If
+		Case "status"
+			If Not(StatusPage.IsInitialized) Then
+				StatusPage.Initialize
+				B4XPages.AddPage("status", StatusPage)
+			End If
+		Case "loading"
+			If Not(LoadingPage.IsInitialized) Then
+				LoadingPage.Initialize
+				B4XPages.AddPage("loading", LoadingPage)
+			End If
+		Case "mask"
+			If Not(MaskPage.IsInitialized) Then
+				MaskPage.Initialize
+				B4XPages.AddPage("mask", MaskPage)
+			End If
+		Case "stack"
+			If Not(StackPage.IsInitialized) Then
+				StackPage.Initialize
+				B4XPages.AddPage("stack", StackPage)
+			End If
+		Case "svg_icon"
+			If Not(SvgIconPage.IsInitialized) Then
+				SvgIconPage.Initialize
+				B4XPages.AddPage("svg_icon", SvgIconPage)
+			End If
+		Case "swap"
+			If Not(SwapPage.IsInitialized) Then
+				SwapPage.Initialize
+				B4XPages.AddPage("swap", SwapPage)
+			End If
+		Case "radialprogress"
+			If Not(RadialProgressPage.IsInitialized) Then
+				RadialProgressPage.Initialize
+				B4XPages.AddPage("radialprogress", RadialProgressPage)
+			End If
+		Case "progress"
+			If Not(ProgressPage.IsInitialized) Then
+				ProgressPage.Initialize
+				B4XPages.AddPage("progress", ProgressPage)
+			End If
+		Case "toast"
+			If Not(ToastPage.IsInitialized) Then
+				ToastPage.Initialize
+				B4XPages.AddPage("toast", ToastPage)
+			End If
+		Case "tooltip"
+			If Not(TooltipPage.IsInitialized) Then
+				TooltipPage.Initialize
+				B4XPages.AddPage("tooltip", TooltipPage)
+			End If
+		Case "segment"
+			If Not(SegmentPage.IsInitialized) Then
+				SegmentPage.Initialize
+				B4XPages.AddPage("segment", SegmentPage)
+			End If
+		Case "colorwheel"
+			If Not(ColorWheelPage.IsInitialized) Then
+				ColorWheelPage.Initialize
+				B4XPages.AddPage("colorwheel", ColorWheelPage)
+			End If
+		Case "calendar"
+			If Not(CalendarPage.IsInitialized) Then
+				CalendarPage.Initialize
+				B4XPages.AddPage("calendar", CalendarPage)
+			End If
+		Case "signaturepad"
+			If Not(SignaturePadPage.IsInitialized) Then
+				SignaturePadPage.Initialize
+				B4XPages.AddPage("signaturepad", SignaturePadPage)
+			End If
+		Case "navbar"
+			If Not(NavbarPage.IsInitialized) Then
+				NavbarPage.Initialize
+				B4XPages.AddPage("navbar", NavbarPage)
+			End If
+		Case "window"
+			If Not(WindowPage.IsInitialized) Then
+				WindowPage.Initialize
+				B4XPages.AddPage("window", WindowPage)
+			End If
+		Case "fieldset"
+			If Not(FieldSetPage.IsInitialized) Then
+				FieldSetPage.Initialize
+				B4XPages.AddPage("fieldset", FieldSetPage)
+			End If
+		Case "carousel"
+			If Not(CarouselPage.IsInitialized) Then
+				CarouselPage.Initialize
+				B4XPages.AddPage("carousel", CarouselPage)
+			End If
+		Case "overlay"
+			If Not(OverlayPage.IsInitialized) Then
+				OverlayPage.Initialize
+				B4XPages.AddPage("overlay", OverlayPage)
+			End If
+		Case "collapse"
+			If Not(CollapsePage.IsInitialized) Then
+				CollapsePage.Initialize
+				B4XPages.AddPage("collapse", CollapsePage)
+			End If
+		Case "accordion"
+			If Not(AccordionPage.IsInitialized) Then
+				AccordionPage.Initialize
+				B4XPages.AddPage("accordion", AccordionPage)
+			End If
+		Case "countdown"
+			If Not(CountdownPage.IsInitialized) Then
+				CountdownPage.Initialize
+				B4XPages.AddPage("countdown", CountdownPage)
+			End If
+		Case "cspinner"
+			If Not(CanvasSpinner.IsInitialized) Then
+				CanvasSpinner.Initialize
+				B4XPages.AddPage("cspinner", CanvasSpinner)
+			End If
+		Case "aura"
+			If Not(AuraPage.IsInitialized) Then
+				AuraPage.Initialize
+				B4XPages.AddPage("aura", AuraPage)
+			End If
+		Case "easing"
+			If Not(EasingPage.IsInitialized) Then
+				EasingPage.Initialize
+				B4XPages.AddPage("easing", EasingPage)
+			End If
+		Case "textrotate"
+			If Not(TextRotatePage.IsInitialized) Then
+				TextRotatePage.Initialize
+				B4XPages.AddPage("textrotate", TextRotatePage)
+			End If
+		Case "timeline"
+			If Not(TimelinePage.IsInitialized) Then
+				TimelinePage.Initialize
+				B4XPages.AddPage("timeline", TimelinePage)
+			End If
+		Case "hover3d"
+			If Not(Hover3dPage.IsInitialized) Then
+				Hover3dPage.Initialize
+				B4XPages.AddPage("hover3d", Hover3dPage)
+			End If
+		Case "iconbutton"
+			If Not(IconButtonPage.IsInitialized) Then
+				IconButtonPage.Initialize
+				B4XPages.AddPage("iconbutton", IconButtonPage)
+			End If
+		Case "sweetalert"
+			If Not(SweetAlertPage.IsInitialized) Then
+				SweetAlertPage.Initialize
+				B4XPages.AddPage("sweetalert", SweetAlertPage)
+			End If
+		Case "sweetalertinputs"
+			If Not(SweetAlertInputsPage.IsInitialized) Then
+				SweetAlertInputsPage.Initialize
+				B4XPages.AddPage("sweetalertinputs", SweetAlertInputsPage)
+			End If
+		Case "pdfview"
+			If Not(PDFViewPage.IsInitialized) Then
+				PDFViewPage.Initialize
+				B4XPages.AddPage("pdfview", PDFViewPage)
+			End If
+		Case "pagescrolldemo"
+			If Not(PageScrollDemo.IsInitialized) Then
+				PageScrollDemo.Initialize
+				B4XPages.AddPage("pagescrolldemo", PageScrollDemo)
+			End If
+		Case "navscrolldock"
+			If Not(NavScrollDockPage.IsInitialized) Then
+				NavScrollDockPage.Initialize
+				B4XPages.AddPage("navscrolldock", NavScrollDockPage)
+			End If
+		Case "enjoyhint"
+			If Not(EnjoyHintPage.IsInitialized) Then
+				EnjoyHintPage.Initialize
+				B4XPages.AddPage("enjoyhint", EnjoyHintPage)
+			End If
+		Case "shinebutton"
+			If Not(ShineButtonPage.IsInitialized) Then
+				ShineButtonPage.Initialize
+				B4XPages.AddPage("shinebutton", ShineButtonPage)
+			End If
+		Case "tagsphere"
+			If Not(TagSpherePage.IsInitialized) Then
+				TagSpherePage.Initialize
+				B4XPages.AddPage("tagsphere", TagSpherePage)
+			End If
+		Case "declarativedemo"
+			If Not(DeclarativeDemoPage.IsInitialized) Then
+				DeclarativeDemoPage.Initialize
+				B4XPages.AddPage("declarativedemo", DeclarativeDemoPage)
+			End If
+		Case "flexlayoutdemo"
+			If Not(FlexLayoutDemoPage.IsInitialized) Then
+				FlexLayoutDemoPage.Initialize
+				B4XPages.AddPage("flexlayoutdemo", FlexLayoutDemoPage)
+			End If
+		Case "codeview"
+			If Not(CodeViewPage.IsInitialized) Then
+				CodeViewPage.Initialize
+				B4XPages.AddPage("codeview", CodeViewPage)
+			End If
+		Case "focus"
+			If Not(FocusPage.IsInitialized) Then
+				FocusPage.Initialize
+				B4XPages.AddPage("focus", FocusPage)
+			End If
+	End Select
 End Sub
 
 'Return True to close, False to cancel
@@ -418,6 +727,7 @@ Public Sub ShowPageWithLoader(PageId As String)
 		End If
 		AppLoader.Show(Root.Parent)
 		Sleep(150)
+		EnsurePageRegistered(PageId)
 		B4XPages.ShowPage(PageId)
 		'how many stacked pages are there
 		Dim iStacked As Int = CountStackedPages

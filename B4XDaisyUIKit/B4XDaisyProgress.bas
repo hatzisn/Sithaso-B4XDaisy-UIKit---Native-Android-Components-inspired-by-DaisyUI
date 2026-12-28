@@ -1,4 +1,4 @@
-B4A=true
+﻿B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -28,6 +28,7 @@ Version=13.4
 #DesignerProperty: Key: IconSize, DisplayName: Icon Size, FieldType: Int, DefaultValue: 0, Description: Icon size in dip. 0 = auto-scale based on Size.
 #DesignerProperty: Key: LabelAbove, DisplayName: Label Above, FieldType: String, DefaultValue:, Description: Label text displayed above the progress bar.
 #DesignerProperty: Key: LabelVisible, DisplayName: Label Visible, FieldType: Boolean, DefaultValue: False, Description: Whether the label above is visible.
+#DesignerProperty: Key: ShowValue, DisplayName: Show Value, FieldType: Boolean, DefaultValue: False, Description: Show a right-aligned value readout above the progress bar.
 #DesignerProperty: Key: TooltipOpen, DisplayName: Tooltip Open, FieldType: Boolean, DefaultValue: True, Description: When True, tooltip stays permanently visible. When False, tooltip shows briefly on value change then fades out.
 
 #IgnoreWarnings:12,9
@@ -90,8 +91,11 @@ Sub Class_Globals
 	' Label Above state
 	Private msLabelAbove As String = ""
 	Private mbLabelVisible As Boolean = False
+	Private mbShowValue As Boolean = False
 	Private pnlLabelAbove As B4XView
 	Private lblLabelAbove As B4XView
+	Private pnlValueAbove As B4XView
+	Private lblValueAbove As B4XView
 	
 	' Tooltip transient state
 	Private mbTooltipOpen As Boolean = True
@@ -177,6 +181,23 @@ Public Sub DesignerCreateView (oBase As Object, lblLbl As Label, mProps As Map)
 	#End If
 	pnlLabelAbove.AddView(lblLabelAbove, 0, 0, 0, 0)
 
+	' Initialize Value Above sub-components (right-aligned)
+	Dim pVA As Panel
+	pVA.Initialize("")
+	pnlValueAbove = pVA
+	pnlValueAbove.Color = xui.Color_Transparent
+	mBase.AddView(pnlValueAbove, 0, 0, 0, 0)
+
+	Dim lVA As Label
+	lVA.Initialize("")
+	lblValueAbove = lVA
+	lblValueAbove.Color = xui.Color_Transparent
+	lblValueAbove.SetTextAlignment("CENTER", "RIGHT")
+	#If B4A
+	lVA.SingleLine = True
+	#End If
+	pnlValueAbove.AddView(lblValueAbove, 0, 0, 0, 0)
+
 	' Initialize tooltip transient timers
 	tooltipHideTimer.Initialize("tooltipHideTimer", 1500)
 	tooltipHideTimer.Enabled = False
@@ -208,6 +229,7 @@ Private Sub ApplyDesignerProps(mProps As Map)
 	miIconSizeProp = B4XDaisyVariants.GetPropInt(mProps, "IconSize", miIconSizeProp)
 	msLabelAbove = B4XDaisyVariants.GetPropString(mProps, "LabelAbove", msLabelAbove)
 	mbLabelVisible = B4XDaisyVariants.GetPropBool(mProps, "LabelVisible", mbLabelVisible)
+	mbShowValue = B4XDaisyVariants.GetPropBool(mProps, "ShowValue", mbShowValue)
 	mbTooltipOpen = B4XDaisyVariants.GetPropBool(mProps, "TooltipOpen", mbTooltipOpen)
 	
 	If mBase.IsInitialized Then
@@ -250,6 +272,7 @@ Private Sub BuildRuntimeProps(iWidth As Int, iHeight As Int) As Map
 	props.Put("IconSize", miIconSizeProp)
 	props.Put("LabelAbove", msLabelAbove)
 	props.Put("LabelVisible", mbLabelVisible)
+	props.Put("ShowValue", mbShowValue)
 	props.Put("TooltipOpen", mbTooltipOpen)
 	Return props
 End Sub
@@ -276,21 +299,16 @@ Private Sub ApplyVisual
 	
 	' Calculate labelAboveH
 	Dim labelAboveH As Int = 0
-	If mbLabelVisible And msLabelAbove <> "" Then
+	If (mbLabelVisible And msLabelAbove <> "") Or mbShowValue Then
 		#If B4A
 		Dim tf As Typeface = Typeface.DEFAULT
 		#Else
 		Dim tf As Object = Null
 		#End If
-		Dim labelAboveTextSize As Int = 14
-		Select Case mSize
-			Case "xs": labelAboveTextSize = 12
-			Case "sm": labelAboveTextSize = 14
-			Case "md", "none", "", "default": labelAboveTextSize = 16
-			Case "lg": labelAboveTextSize = 20
-			Case "xl": labelAboveTextSize = 24
-		End Select
-		Dim measuredLabelH As Int = B4XDaisyVariants.MeasureTextHeightSafe(msLabelAbove, labelAboveTextSize, tf, mBase.Width - 4dip, 4dip)
+		Dim labelAboveTextSize As Float = B4XDaisyVariants.ResolveLabelSizeDip(mSize)
+		Dim sMeasureAbove As String = msLabelAbove
+		If mbLabelVisible = False Or sMeasureAbove = "" Then sMeasureAbove = ResolveValueText
+		Dim measuredLabelH As Int = B4XDaisyVariants.MeasureTextHeightSafe(sMeasureAbove, labelAboveTextSize, tf, mBase.Width - 4dip, 4dip)
 		labelAboveH = measuredLabelH + 4dip
 	End If
 
@@ -363,51 +381,62 @@ Public Sub Base_Resize (dWidth As Double, dHeight As Double)
 	
 	mBase.SetLayoutAnimated(0, mBase.Left, mBase.Top, w, h)
 	
-	' Calculate labelAboveH
+	' Calculate labelAboveH and right-aligned ShowValue row
 	Dim labelAboveH As Int = 0
 	Dim measuredLabelH As Int = 0
+	#If B4A
+	Dim tf As Typeface = Typeface.DEFAULT
+	#Else
+	Dim tf As Object = Null
+	#End If
+	Dim labelAboveTextSize As Float = B4XDaisyVariants.ResolveLabelSizeDip(mSize)
+	Dim labelAvailW As Int = Max(1dip, w - 4dip)
+	Dim sValueText As String = ""
+	Dim iValueW As Int = 0
+	Dim iMeasuredValueH As Int = 0
+	If mbShowValue Then
+		sValueText = ResolveValueText
+		iValueW = B4XDaisyVariants.MeasureTextWidthSafe(sValueText, labelAboveTextSize, tf, 4dip)
+		iMeasuredValueH = B4XDaisyVariants.MeasureTextHeightSafe(sValueText, labelAboveTextSize, tf, Max(1dip, iValueW), 4dip)
+		labelAvailW = Max(1dip, w - iValueW - 12dip)
+	End If
 	If mbLabelVisible And msLabelAbove <> "" Then
-		#If B4A
-		Dim tf As Typeface = Typeface.DEFAULT
-		#Else
-		Dim tf As Object = Null
-		#End If
-		Dim labelAboveTextSize As Int = 14
-		Select Case mSize
-			Case "xs": labelAboveTextSize = 12
-			Case "sm": labelAboveTextSize = 14
-			Case "md", "none", "", "default": labelAboveTextSize = 16
-			Case "lg": labelAboveTextSize = 20
-			Case "xl": labelAboveTextSize = 24
-		End Select
-		measuredLabelH = B4XDaisyVariants.MeasureTextHeightSafe(msLabelAbove, labelAboveTextSize, tf, w - 4dip, 4dip)
+		measuredLabelH = B4XDaisyVariants.MeasureTextHeightSafe(msLabelAbove, labelAboveTextSize, tf, labelAvailW, 4dip)
 		labelAboveH = measuredLabelH + 4dip
 	End If
+	If mbShowValue Then
+		Dim iValueRowH As Int = iMeasuredValueH + 4dip
+		If iValueRowH > labelAboveH Then labelAboveH = iValueRowH
+	End If
+
+	' Match text color to label style
+	Dim tokens As Map = B4XDaisyVariants.GetActiveTokens
+	Dim labelAboveColor As Int = tokens.GetDefault("--color-base-content", xui.Color_Black)
 
 	' Handle Label Above visibility and layout
-	If labelAboveH > 0 Then
+	If mbLabelVisible And msLabelAbove <> "" Then
 		pnlLabelAbove.Visible = True
 		pnlLabelAbove.SetLayoutAnimated(0, 0, 0, w, labelAboveH)
-		lblLabelAbove.SetLayoutAnimated(0, 2dip, 2dip, w - 4dip, measuredLabelH)
+		lblLabelAbove.SetLayoutAnimated(0, 2dip, 2dip, labelAvailW, measuredLabelH)
 		lblLabelAbove.Text = msLabelAbove
-		
-		' Set text size based on component size
-		Dim labelAboveTextSize As Int = 14
-		Select Case mSize
-			Case "xs": labelAboveTextSize = 12
-			Case "sm": labelAboveTextSize = 14
-			Case "md", "none", "", "default": labelAboveTextSize = 16
-			Case "lg": labelAboveTextSize = 20
-			Case "xl": labelAboveTextSize = 24
-		End Select
 		lblLabelAbove.TextSize = labelAboveTextSize
-		
-		' Match text color to label style
-		Dim tokens As Map = B4XDaisyVariants.GetActiveTokens
-		Dim labelAboveColor As Int = tokens.GetDefault("--color-base-content", xui.Color_Black)
 		lblLabelAbove.TextColor = labelAboveColor
 	Else
 		If pnlLabelAbove.IsInitialized Then pnlLabelAbove.Visible = False
+	End If
+
+	' Handle Value Above visibility and layout (right-aligned)
+	If mbShowValue And pnlValueAbove.IsInitialized Then
+		pnlValueAbove.Visible = True
+		pnlValueAbove.SetLayoutAnimated(0, 0, 0, w, labelAboveH)
+		Dim iValY As Int = Max(0, (labelAboveH - iMeasuredValueH) / 2)
+		lblValueAbove.SetLayoutAnimated(0, Max(0, w - iValueW - 2dip), iValY, Max(1dip, iValueW), Max(1dip, iMeasuredValueH))
+		lblValueAbove.Text = sValueText
+		lblValueAbove.TextSize = labelAboveTextSize
+		lblValueAbove.TextColor = labelAboveColor
+	Else If pnlValueAbove.IsInitialized Then
+		pnlValueAbove.Visible = False
+		pnlValueAbove.SetLayoutAnimated(0, 0, 0, 0, 0)
 	End If
 	
 	Dim progressH As Int = h - labelAboveH
@@ -805,6 +834,23 @@ Public Sub getLabelVisible As Boolean
 	Return mbLabelVisible
 End Sub
 
+Public Sub setShowValue(bValue As Boolean)
+	mbShowValue = bValue
+	If mBase.IsInitialized Then ApplyVisual
+End Sub
+
+Public Sub getShowValue As Boolean
+	Return mbShowValue
+End Sub
+
+Private Sub ResolveValueText As String
+	Dim fRange As Float = Max(0.0001, mMaxValue - mfMinValue)
+	Dim fPct As Float = (mValue - mfMinValue) / fRange
+	If IsNumber(fPct) = False Then fPct = 0
+	fPct = Max(0, Min(1, fPct))
+	Return Round(fPct * 100) & "%"
+End Sub
+
 Public Sub setIconLeft(sValue As String)
 	msIconLeft = sValue
 	If mBase.IsInitialized Then Base_Resize(mBase.Width, mBase.Height)
@@ -1068,7 +1114,7 @@ Public Sub getPreferredHeight As Int
 		End Select
 	End If
 	Dim labelH As Int = 0
-	If mbLabelVisible And msLabelAbove <> "" Then
+	If (mbLabelVisible And msLabelAbove <> "") Or mbShowValue Then
 		labelH = 20dip
 	End If
 	Return labelH + targetHeight

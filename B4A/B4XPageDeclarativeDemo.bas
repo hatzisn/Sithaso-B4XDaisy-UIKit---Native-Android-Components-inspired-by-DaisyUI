@@ -1,4 +1,4 @@
-B4A=true
+﻿B4A=true
 Group=Default Group\Pages
 ModulesStructureVersion=1
 Type=Class
@@ -759,15 +759,15 @@ Private Sub B4XPage_Disappear
     If txtRotate.IsInitialized Then txtRotate.Stop
 End Sub
 
-Private Sub AddAccordionContent(Col As B4XDaisyCollapse, sText As String)
+Private Sub AddAccordionContent(colAccordion As B4XDaisyCollapse, sText As String)
     Try
         Dim txt As B4XDaisyText
         txt.Initialize(Me, "")
         txt.Text = sText
         txt.TextSize = "text-sm"
-        Dim w As Int = Max(280dip, Col.getContentView.Width)
-        txt.AddToParent(Col.getContentView, 0dip, 8dip, w, 60dip)
-        Col.RefreshContent
+        Dim w As Int = Max(280dip, colAccordion.getContentView.Width)
+        txt.AddToParent(colAccordion.getContentView, 0dip, 8dip, w, 60dip)
+        colAccordion.RefreshContent
     Catch
         If B4XDaisyApp.DebugLogs Then Log("B4XPageDeclarativeDemo.AddAccordionContent: " & LastException.Message)
     End Try

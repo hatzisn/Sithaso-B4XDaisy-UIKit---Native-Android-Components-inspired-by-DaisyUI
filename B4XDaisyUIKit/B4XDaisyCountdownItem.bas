@@ -668,9 +668,9 @@ Private Sub LayoutDigitPanels
     Next
 End Sub
 
-Private Sub MeasureTextWidth(sText As String, fTextSize As Float, tf As Typeface) As Int
+Private Sub MeasureTextWidth(sText As String, fTextSize As Float, tfFont As Typeface) As Int
     ' delegate to shared safe helper (adds buffer to avoid clipping)
-    Return B4XDaisyVariants.MeasureTextWidthSafe(sText, fTextSize, tf, 4dip)
+    Return B4XDaisyVariants.MeasureTextWidthSafe(sText, fTextSize, tfFont, 4dip)
 End Sub
 
 ' helper: convert tailwind text-size string to dip value (delegates to global variant helper)

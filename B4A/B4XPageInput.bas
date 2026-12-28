@@ -464,7 +464,125 @@ Version=13.4
         Samples.Add(c20b)
 
         '-
-        'Example 21: IME Actions & Soft Keyboard
+        'Example 21: Date picker input
+        '-
+        AddSectionTitle("Date picker")
+
+        Dim cd1 As B4XDaisyInput
+        cd1.Initialize(Me, "inp")
+        cd1.AddToParent(pnlContent, PAGE_PAD, 0, maxW, ITEM_HEIGHT)
+        cd1.LabelAbove = "Appointment date"
+        cd1.InputType = "date"
+        cd1.DateFormat = "yyyy-MM-dd"
+        cd1.Placeholder = "Tap to pick a date"
+        cd1.HintText = "Tap the field or calendar icon to open the date picker"
+        cd1.Tag = "picker-date-basic"
+        Samples.Add(cd1)
+
+        Dim cd2 As B4XDaisyInput
+        cd2.Initialize(Me, "inp")
+        cd2.AddToParent(pnlContent, PAGE_PAD, 0, maxW, ITEM_HEIGHT)
+        cd2.LabelAbove = "Booking date (bounded)"
+        cd2.InputType = "date"
+        cd2.DateFormat = "dd/MM/yyyy"
+        cd2.MinDate = "01/01/2026"
+        cd2.MaxDate = "31/12/2026"
+        cd2.Text = "15/06/2026"
+        cd2.Placeholder = "Tap to pick a date"
+        cd2.HintText = "Min and max date bounds applied (2026 only)"
+        cd2.Tag = "picker-date-range"
+        Samples.Add(cd2)
+
+        Dim cd3 As B4XDaisyInput
+        cd3.Initialize(Me, "inp")
+        cd3.AddToParent(pnlContent, PAGE_PAD, 0, maxW, ITEM_HEIGHT)
+        cd3.LabelAbove = "Event date"
+        cd3.InputType = "date"
+        cd3.FloatingLabel = True
+        cd3.Placeholder = "Pick a date"
+        cd3.Tag = "picker-date-floating"
+        Samples.Add(cd3)
+
+        '-
+        'Example 22: Time picker input
+        '-
+        AddSectionTitle("Time picker")
+
+        Dim ct1 As B4XDaisyInput
+        ct1.Initialize(Me, "inp")
+        ct1.AddToParent(pnlContent, PAGE_PAD, 0, maxW, ITEM_HEIGHT)
+        ct1.LabelAbove = "Start time (24-hour)"
+        ct1.InputType = "time"
+        ct1.TimeFormat = "HH:mm"
+        ct1.Is24Hours = True
+        ct1.Placeholder = "Tap to pick a time"
+        ct1.HintText = "Tap the field or clock icon to open the time picker"
+        ct1.Tag = "picker-time-24"
+        Samples.Add(ct1)
+
+        Dim ct2 As B4XDaisyInput
+        ct2.Initialize(Me, "inp")
+        ct2.AddToParent(pnlContent, PAGE_PAD, 0, maxW, ITEM_HEIGHT)
+        ct2.LabelAbove = "Reminder time (12-hour)"
+        ct2.InputType = "time"
+        ct2.TimeFormat = "hh:mm a"
+        ct2.Is24Hours = False
+        ct2.Text = "09:30 AM"
+        ct2.Placeholder = "Tap to pick a time"
+        ct2.HintText = "12-hour time picker with AM/PM"
+        ct2.Tag = "picker-time-12"
+        Samples.Add(ct2)
+
+        '-
+        'Example 23: Color picker input
+        '-
+        AddSectionTitle("Color picker")
+
+        Dim cp1 As B4XDaisyInput
+        cp1.Initialize(Me, "inp")
+        cp1.AddToParent(pnlContent, PAGE_PAD, 0, maxW, ITEM_HEIGHT)
+        cp1.LabelAbove = "Accent color"
+        cp1.InputType = "color"
+        cp1.Text = "#2563eb"
+        cp1.Placeholder = "#000000"
+        cp1.HintText = "Tap the field or palette icon to open the color picker"
+        cp1.Tag = "picker-color"
+        Samples.Add(cp1)
+
+        '-
+        'Example 24: DateTime picker input
+        '-
+        AddSectionTitle("DateTime picker")
+
+        Dim cdt1 As B4XDaisyInput
+        cdt1.Initialize(Me, "inp")
+        cdt1.AddToParent(pnlContent, PAGE_PAD, 0, maxW, ITEM_HEIGHT)
+        cdt1.LabelAbove = "Appointment date & time"
+        cdt1.InputType = "datetime"
+        cdt1.DateFormat = "yyyy-MM-dd"
+        cdt1.TimeFormat = "HH:mm"
+        cdt1.Is24Hours = True
+        cdt1.Placeholder = "Tap to pick date then time"
+        cdt1.HintText = "Opens the date picker, then the time picker"
+        cdt1.Tag = "picker-datetime"
+        Samples.Add(cdt1)
+
+        Dim cdt2 As B4XDaisyInput
+        cdt2.Initialize(Me, "inp")
+        cdt2.AddToParent(pnlContent, PAGE_PAD, 0, maxW, ITEM_HEIGHT)
+        cdt2.LabelAbove = "Reminder date & time (12-hour)"
+        cdt2.InputType = "datetime"
+        cdt2.DateFormat = "dd/MM/yyyy"
+        cdt2.TimeFormat = "hh:mm a"
+        cdt2.Is24Hours = False
+        cdt2.Text = "21/12/2026 09:30 AM"
+        cdt2.Placeholder = "Tap to pick date then time"
+        cdt2.HintText = "12-hour time with AM/PM"
+        cdt2.Tag = "picker-datetime-12"
+        Samples.Add(cdt2)
+
+        '-
+        'Example 25: IME Actions & Soft Keyboard
         '-
         AddSectionTitle("IME Actions & Soft Keyboard")
 
@@ -714,6 +832,51 @@ Version=13.4
     Private Sub inpSearch_Clear
         #If B4A
             B4XPages.MainPage.ShowToast("Search cleared", False)
+        #End If
+    End Sub
+
+    Private Sub inp_DateSelected(DateTick As Long, FormattedDate As String)
+        #If B4A
+            Dim sTag As String = ""
+            If Sender Is B4XDaisyInput Then
+                Dim inp As B4XDaisyInput = Sender
+                sTag = inp.Tag
+            End If
+            B4XPages.MainPage.ShowToast("Date selected: " & FormattedDate & IIf(sTag.Length > 0, " (" & sTag & ")", ""), False)
+        #End If
+    End Sub
+
+    Private Sub inp_TimeSelected(Hour As Int, Minute As Int)
+        #If B4A
+            Dim sTag As String = ""
+            If Sender Is B4XDaisyInput Then
+                Dim inp As B4XDaisyInput = Sender
+                sTag = inp.Tag
+            End If
+            Dim sTime As String = NumberFormat(Hour, 2, 0) & ":" & NumberFormat(Minute, 2, 0)
+            B4XPages.MainPage.ShowToast("Time selected: " & sTime & IIf(sTag.Length > 0, " (" & sTag & ")", ""), False)
+        #End If
+    End Sub
+
+    Private Sub inp_ColorSelected(Color As Int, Hex As String)
+        #If B4A
+            Dim sTag As String = ""
+            If Sender Is B4XDaisyInput Then
+                Dim inp As B4XDaisyInput = Sender
+                sTag = inp.Tag
+            End If
+            B4XPages.MainPage.ShowToast("Color selected: " & Hex & IIf(sTag.Length > 0, " (" & sTag & ")", ""), False)
+        #End If
+    End Sub
+
+    Private Sub inp_DateTimeSelected(DateTimeTick As Long, FormattedDateTime As String)
+        #If B4A
+            Dim sTag As String = ""
+            If Sender Is B4XDaisyInput Then
+                Dim inp As B4XDaisyInput = Sender
+                sTag = inp.Tag
+            End If
+            B4XPages.MainPage.ShowToast("DateTime selected: " & FormattedDateTime & IIf(sTag.Length > 0, " (" & sTag & ")", ""), False)
         #End If
     End Sub
 #End Region

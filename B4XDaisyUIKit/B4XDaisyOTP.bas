@@ -299,6 +299,8 @@ Public Sub getValue As String
 End Sub
 
 Public Sub setValue(sValue As String)
+	If sValue = Null Then sValue = ""
+	msValue = sValue
 	DistributeValueToBoxes(sValue)
 End Sub
 
@@ -462,8 +464,34 @@ Public Sub getErrorText As String
 End Sub
 
 Public Sub setErrorText(sValue As String)
+	If sValue = Null Then sValue = ""
 	msErrorText = sValue
-	If sValue.Length > 0 Then msValidationState = "invalid"
+	If sValue.Length > 0 Then
+		msValidationState = "invalid"
+	Else If msValidationState = "invalid" Then
+		msValidationState = "none"
+	End If
+	Refresh
+End Sub
+
+Public Sub RequestFocus
+	setFocus(-1)
+End Sub
+
+Public Sub ShowError(sErrorMessage As String)
+	If sErrorMessage = Null Then sErrorMessage = ""
+	msErrorText = sErrorMessage
+	If msErrorText.Length > 0 Then
+		msValidationState = "invalid"
+	Else
+		msValidationState = "none"
+	End If
+	Refresh
+End Sub
+
+Public Sub ClearError
+	msErrorText = ""
+	If msValidationState = "invalid" Then msValidationState = "none"
 	Refresh
 End Sub
 
@@ -512,6 +540,7 @@ Private Sub RebuildBoxes
 	' Deferred until mount: pre-mount setter calls only store values,
 	' DesignerCreateView rebuilds with them.
 	If pnlSurface.IsInitialized = False Then Return
+	If mBoxes.Size > 0 Then msValue = getValueInternal
 	pnlSurface.RemoveAllViews
 	mBoxes.Clear
 	mSeparatorViews.Clear
@@ -620,6 +649,7 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
 		lblHintText.TextColor = hintColor
 		lblHintText.TextSize = 12
 		pnlHintText.Visible = True
+		yCursor = yCursor + 22dip
 	Else
 		pnlHintText.Visible = False
 	End If
@@ -696,11 +726,14 @@ Private Sub ApplyVisualToBoxes
 		box.TextColor = boxText
 		box.Enabled = mbEnabled
 
+		#If B4A
 		If mbReadOnly Then
-			#If B4A
 			box.As(JavaObject).RunMethod("setFocusable", Array(False))
-			#End If
+		Else
+			box.As(JavaObject).RunMethod("setFocusable", Array(mbEnabled))
+			box.As(JavaObject).RunMethod("setFocusableInTouchMode", Array(mbEnabled))
 		End If
+		#End If
 
 		Dim currentBorder As Int = boxBorder
 		Dim currentBorderWidth As Int = borderWidth
@@ -988,6 +1021,7 @@ Private Sub RaiseCompleteEventIfDone
 End Sub
 
 Private Sub getValueInternal As String
+	If mBoxes.Size = 0 Then Return msValue
 	Dim sb As StringBuilder
 	sb.Initialize
 	For Each box As B4XView In mBoxes

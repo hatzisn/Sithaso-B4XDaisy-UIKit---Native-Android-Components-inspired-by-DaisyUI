@@ -64,6 +64,8 @@ Sub Class_Globals
 	Private mHeightSpec As String = "100%"
 	Private mBackgroundBitmap As B4XBitmap
 	Private EmptyBitmap As B4XBitmap
+	Private mBitmapCache As Map
+	Private miBuildGen As Int = 0
 
 	Private mCurrentPage As Int = 0
 	Private mPageCount As Int = 1
@@ -685,6 +687,8 @@ Private Sub BuildPages
 		AutoConfigureGrid(Max(1dip, mBase.Width), Max(1dip, mBase.Height))
 	End If
 
+	miBuildGen = miBuildGen + 1
+	Dim iGen As Int = miBuildGen
 	tmrSnap.Enabled = False
 	PagePanels.Clear
 	Dim host As B4XView = hsv.Panel
@@ -701,6 +705,7 @@ Private Sub BuildPages
 	Dim perPage As Int = getButtonsPerPage
 	Dim totalButtons As Int = Buttons.Size
 	mPageCount = Max(1, Ceil(totalButtons / perPage))
+	Dim iActivePage As Int = Max(0, Min(mCurrentPage, mPageCount - 1))
 
 	For pageIndex = 0 To mPageCount - 1
 		Dim page As B4XView = xui.CreatePanel("")
@@ -713,14 +718,25 @@ Private Sub BuildPages
 		#End If
 		host.AddView(page, pageIndex * w, 0, w, h)
 		PagePanels.Add(page)
-		LayoutPageButtons(page, pageIndex)
+		If pageIndex = iActivePage Then LayoutPageButtons(page, pageIndex)
 	Next
 
 	host.Width = mPageCount * w
 	host.Height = h
 
 	RebuildIndicators
-	ScrollToPage(Min(mCurrentPage, mPageCount - 1), False)
+	ScrollToPage(iActivePage, False)
+	If mPageCount > 1 Then BuildRemainingPagesAsync(iGen, iActivePage)
+End Sub
+
+Private Sub BuildRemainingPagesAsync(iGen As Int, iSkipPage As Int)
+	For pageIndex = 0 To mPageCount - 1
+		If pageIndex = iSkipPage Then Continue
+		Sleep(0)
+		If iGen <> miBuildGen Or PagePanels.IsInitialized = False Or pageIndex >= PagePanels.Size Then Return
+		Dim vPage As B4XView = PagePanels.Get(pageIndex)
+		If vPage.IsInitialized Then LayoutPageButtons(vPage, pageIndex)
+	Next
 End Sub
 
 Private Sub LayoutPageButtons(vPage As B4XView, iPageIndex As Int)
@@ -1080,6 +1096,11 @@ Private Sub LoadBitmapFromPath(sPath As String) As B4XBitmap
 	If sPath = Null Then Return empty
 	Dim p As String = sPath.Trim
 	If p.Length = 0 Then Return empty
+	If mBitmapCache.IsInitialized = False Then mBitmapCache.Initialize
+	If mBitmapCache.ContainsKey(p) Then
+		Dim bmpCached As B4XBitmap = mBitmapCache.Get(p)
+		If bmpCached.IsInitialized Then Return bmpCached
+	End If
 
 	Try
 		Dim slash1 As Int = p.LastIndexOf("/")
@@ -1093,18 +1114,36 @@ Private Sub LoadBitmapFromPath(sPath As String) As B4XBitmap
 				If isSvg Then
 					Dim svgText As String = File.ReadString(dir, fn)
 					Dim svgBmp As B4XBitmap = RenderSvgBitmap(svgText)
-					If svgBmp.IsInitialized Then Return svgBmp
+					If svgBmp.IsInitialized Then
+						mBitmapCache.Put(p, svgBmp)
+						Return svgBmp
+					End If
 				End If
-				Return xui.LoadBitmap(dir, fn)
+				#If B4A
+				Dim bmpFile As B4XBitmap = LoadBitmapSample(dir, fn, 128dip, 128dip)
+				#Else
+				Dim bmpFile As B4XBitmap = xui.LoadBitmap(dir, fn)
+				#End If
+				If bmpFile.IsInitialized Then mBitmapCache.Put(p, bmpFile)
+				Return bmpFile
 			End If
 		End If
 		If File.Exists(File.DirAssets, p) Then
 			If isSvg Then
 				Dim svgTextAsset As String = File.ReadString(File.DirAssets, p)
 				Dim svgBmpAsset As B4XBitmap = RenderSvgBitmap(svgTextAsset)
-				If svgBmpAsset.IsInitialized Then Return svgBmpAsset
+				If svgBmpAsset.IsInitialized Then
+					mBitmapCache.Put(p, svgBmpAsset)
+					Return svgBmpAsset
+				End If
 			End If
-			Return xui.LoadBitmap(File.DirAssets, p)
+			#If B4A
+			Dim bmpAsset As B4XBitmap = LoadBitmapSample(File.DirAssets, p, 128dip, 128dip)
+			#Else
+			Dim bmpAsset As B4XBitmap = xui.LoadBitmap(File.DirAssets, p)
+			#End If
+			If bmpAsset.IsInitialized Then mBitmapCache.Put(p, bmpAsset)
+			Return bmpAsset
 		End If
 	Catch
 		If B4XDaisyApp.DebugLogs Then Log("B4XDaisyDashboard.LoadBitmapFromPath: " & LastException.Message)

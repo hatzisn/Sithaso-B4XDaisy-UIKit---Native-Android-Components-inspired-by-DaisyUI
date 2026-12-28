@@ -31,6 +31,7 @@ Version=13.4
 #DesignerProperty: Key: Glass, DisplayName: Glass, FieldType: Boolean, DefaultValue: False, Description: Enable translucent glass background effect.
 #DesignerProperty: Key: ButtonSizeDip, DisplayName: Button Size (dip), FieldType: Int, DefaultValue: 0, MinRange: 0, Description: Explicit button extent in dip (circle/square/content height). 0 = auto from Size token.
 #DesignerProperty: Key: IconSize, DisplayName: Icon Size (dip), FieldType: Int, DefaultValue: 0, MinRange: 0, Description: Explicit icon size in dip. 0 = auto from Size token.
+#DesignerProperty: Key: FontBold, DisplayName: Font Bold, FieldType: Boolean, DefaultValue: True, Description: Render button text in bold.
 
 #IgnoreWarnings:12,9
 
@@ -85,6 +86,7 @@ Sub Class_Globals
     Private mTextColor As Int = xui.Color_Transparent
     Private mBorderColor As Int = xui.Color_Transparent
     Private mVisible As Boolean = True
+    Private mbFontBold As Boolean = True
     Private mTextAlignment As String = "CENTER"
 	Private iTextColor As Int
 	Private mPressed As Boolean = False
@@ -209,6 +211,7 @@ Private Sub ApplyDesignerProps(mProps As Map)
     mTextAlignment = B4XDaisyVariants.GetPropString(mProps,"TextAlignment", mTextAlignment)
     miButtonExtentDip = Max(0, B4XDaisyVariants.GetPropInt(mProps, "ButtonSizeDip", miButtonExtentDip))
     miIconSizeDip = Max(0, B4XDaisyVariants.GetPropInt(mProps, "IconSize", miIconSizeDip))
+    mbFontBold = B4XDaisyVariants.GetPropBool(mProps,"FontBold", mbFontBold)
 End Sub
 
 Public Sub CreateView(iWidth As Int, iHeight As Int) As B4XView
@@ -291,7 +294,8 @@ Private Sub BuildRuntimeProps As Map
     "Glass": mGlass, _
     "TextAlignment": mTextAlignment, _
     "ButtonSizeDip": miButtonExtentDip, _
-    "IconSize": miIconSizeDip)
+    "IconSize": miIconSizeDip, _
+    "FontBold": mbFontBold)
 End Sub
 
 Public Sub Base_Resize(dWidth As Double, dHeight As Double)
@@ -382,7 +386,7 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
     Dim indicatorW As Int = Max(12dip, ResolveIndicatorSizeDip)
     Dim gap As Int = 6dip
     ' Perf: one bold font per layout (was created twice via CreateDefaultBoldFont).
-    Dim boldContentFont As B4XFont = xui.CreateDefaultBoldFont(lblContent.TextSize)
+    Dim boldContentFont As B4XFont = ResolveContentFont(lblContent.TextSize)
 
     lblContent.Visible = hasText
 
@@ -546,7 +550,7 @@ Public Sub Refresh
 	iTextColor = fg
 
     Dim l As Label = lblContent
-    l.Typeface = Typeface.DEFAULT_BOLD
+    l.Typeface = IIf(mbFontBold, Typeface.DEFAULT_BOLD, Typeface.DEFAULT)
     l.SingleLine = True
     EnsureContentSingleLine
 
@@ -909,7 +913,7 @@ Private Sub ResolveVariantBackColor(iDefaultColor As Int) As Int
             End Sub
 
             Private Sub EstimateContentWidthDip As Int
-                Dim f As B4XFont = xui.CreateDefaultBoldFont(ResolveFontSizeDip(mSize))
+                Dim f As B4XFont = ResolveContentFont(ResolveFontSizeDip(mSize))
                 Dim w As Int = MeasureTextWidthDip(mText, f)
                 Dim px As Int = ResolveHorizontalPaddingDip(mSize)
                 Dim total As Int = w + (px * 2)
@@ -1251,6 +1255,21 @@ Private Sub ResolveVariantBackColor(iDefaultColor As Int) As Int
 
             Public Sub getEnabled As Boolean
                 Return Not(getDisabled)
+            End Sub
+
+            Private Sub ResolveContentFont(fSize As Float) As B4XFont
+                If mbFontBold Then Return xui.CreateDefaultBoldFont(fSize)
+                Return xui.CreateDefaultFont(fSize)
+            End Sub
+
+            Public Sub setFontBold(bValue As Boolean)
+                mbFontBold = bValue
+                If mBase.IsInitialized = False Then Return
+                Refresh
+            End Sub
+
+            Public Sub getFontBold As Boolean
+                Return mbFontBold
             End Sub
 
             Public Sub setLoading(bValue As Boolean)

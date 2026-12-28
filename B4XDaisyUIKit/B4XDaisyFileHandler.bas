@@ -125,33 +125,39 @@ End Sub
 Public Sub RecordAudio As ResumableSub
 	#If B4A
 	Dim res As LoadResult = CreateLoadResult(False, "", "")
+	Dim bLaunched As Boolean = False
 	Try
 		Dim i As Intent
 		i.Initialize("android.provider.MediaStore.RECORD_SOUND", "")
 		StartActivityForResult(i)
 		Wait For ion_Event (MethodName As String, Args() As Object)
+		bLaunched = True
 		If IsResultOk(Args) Then
 			Dim result As Intent = GetResultIntent(Args)
 			If result <> Null And result.IsInitialized Then
 				Try
 					Dim uriStr As String = result.GetData
 					If uriStr <> "" Then
+						res.Dir = "ContentDir"
 						res.FileName = uriStr
 						res.Success = True
 						res.MimeType = "audio/*"
 						ExtractInformationFromURI(res.FileName, res)
+						If res.RealName = "" Then res.RealName = "audio-recording"
 					End If
 				Catch
-					If B4XDaisyApp.DebugLogs Then Log("RecordAudio uri extraction error: " & LastException.Message)
+					If B4XDaisyApp.DebugLogs Then Log("B4XDaisyFileHandler.RecordAudio: " & LastException.Message)
 				End Try
 			End If
 		End If
-		If res.Success Then Return res
+		Return res
 	Catch
-		If B4XDaisyApp.DebugLogs Then Log("B4XDaisyFileHandler RecordAudio RECORD_SOUND error: " & LastException.Message)
+		If B4XDaisyApp.DebugLogs Then Log("B4XDaisyFileHandler.RecordAudio: " & LastException.Message)
 	End Try
 
-	' Fallback: pick an existing audio file via ContentChooser if sound recorder intent fails or returns empty
+	If bLaunched Then Return res
+
+	' Fallback only when no system sound recorder handles RECORD_SOUND
 	Try
 		Dim cc As ContentChooser
 		cc.Initialize("cc")
@@ -160,9 +166,10 @@ Public Sub RecordAudio As ResumableSub
 		If Success Then
 			res = CreateLoadResult(True, Dir, FileName)
 			ExtractInformationFromURI(res.FileName, res)
+			If res.RealName = "" Then res.RealName = res.FileName
 		End If
 	Catch
-		If B4XDaisyApp.DebugLogs Then Log("B4XDaisyFileHandler RecordAudio fallback error: " & LastException.Message)
+		If B4XDaisyApp.DebugLogs Then Log("B4XDaisyFileHandler.RecordAudioFallback: " & LastException.Message)
 	End Try
 	Return res
 	#Else
@@ -206,7 +213,7 @@ Private Sub GetResultIntent (oArgs() As Object) As Intent
 	Return noIntent
 End Sub
 
-Private Sub ExtractInformationFromURI (sUri As String, res As LoadResult)
+Private Sub ExtractInformationFromURI (sUri As String, loadResult As LoadResult)
 	Try
 		Dim resolver As ContentResolver
 		resolver.Initialize("")
@@ -218,10 +225,10 @@ Private Sub ExtractInformationFromURI (sUri As String, res As LoadResult)
 			For i = 0 To rs.ColumnCount - 1
 				columns.Add(rs.GetColumnName(i))
 			Next
-			If columns.Contains("_display_name") Then res.RealName = rs.GetString("_display_name")
-			If columns.Contains("_size") Then res.Size = rs.GetLong("_size")
-			If columns.Contains("last_modified") Then res.Modified = rs.GetLong("last_modified")
-			If columns.Contains("mime_type") Then res.MimeType = rs.GetString("mime_type")
+			If columns.Contains("_display_name") Then loadResult.RealName = rs.GetString("_display_name")
+			If columns.Contains("_size") Then loadResult.Size = rs.GetLong("_size")
+			If columns.Contains("last_modified") Then loadResult.Modified = rs.GetLong("last_modified")
+			If columns.Contains("mime_type") Then loadResult.MimeType = rs.GetString("mime_type")
 		End If
 		rs.Close
 	Catch

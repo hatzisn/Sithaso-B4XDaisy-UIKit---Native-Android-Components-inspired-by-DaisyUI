@@ -56,6 +56,7 @@ Sub Class_Globals
 	Private mHueVal As Float = 0     ' 0 to 360
 	Private mSatVal As Float = 1     ' 0 to 1
 	Private mValVal As Float = 1     ' 0 to 1
+	Private mbEnabled As Boolean = True
 	Private inResize As Boolean = False
 End Sub
 #End Region
@@ -736,6 +737,7 @@ End Sub
 
 #Region Touch Handlers
 Private Sub pnlHue_Touch (iAction As Int, fX As Float, fY As Float)
+	If mbEnabled = False Then Return
 	Dim cx As Float = pnlHue.Width / 2
 	Dim cy As Float = pnlHue.Height / 2
 	Dim dx As Float = fX - cx
@@ -767,6 +769,7 @@ Private Sub pnlHue_Touch (iAction As Int, fX As Float, fY As Float)
 End Sub
 
 Private Sub pnlSV_Touch (iAction As Int, fX As Float, fY As Float)
+	If mbEnabled = False Then Return
 	#If B4A
 	B4XDaisyVariants.RequestDisallowParentIntercept(mBase, iAction)
 	#End If
@@ -955,6 +958,15 @@ End Sub
 Public Sub setVisible(bValue As Boolean)
     mVisible = bValue
     mBase.Visible = bValue
+End Sub
+
+Public Sub setEnabled(bValue As Boolean)
+    mbEnabled = bValue
+    If mBase.IsInitialized Then mBase.Enabled = bValue
+End Sub
+
+Public Sub getEnabled As Boolean
+    Return mbEnabled
 End Sub
 
 Public Sub Release

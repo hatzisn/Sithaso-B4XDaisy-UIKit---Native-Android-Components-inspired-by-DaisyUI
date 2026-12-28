@@ -1,4 +1,4 @@
-B4A=true
+﻿B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -402,7 +402,7 @@ Private Sub UpdateOpenState(bAnimated As Boolean)
 	If mBase.IsInitialized = False Or mIsAnimating Then Return
 	Dim oldH As Int = mBase.Height
 	Dim w As Int = Max(1dip, mBase.Width)
-	If mBase.Parent.IsInitialized And mBase.Parent.Width > 0 Then
+	If mBase.Width <= 1dip And mBase.Parent.IsInitialized And mBase.Parent.Width > 0 Then
 		If mWidthMode = "w-full" Or mWidthMode = "" Then
 			w = mBase.Parent.Width
 			mBase.Width = w
@@ -439,20 +439,27 @@ Private Sub UpdateOpenState(bAnimated As Boolean)
 	Dim parentView As B4XView = mBase.Parent
 	If parentView.IsInitialized Then
 		If (parentView.Tag Is B4XDaisyAccordion) = False Then
-			parentView.Height = mBase.Height
+			Dim bResizedColumnHolder As Boolean = False
 			#If B4A
 			Try
 				Dim joP As JavaObject = parentView
 				Dim joLP As JavaObject = joP.RunMethod("getLayoutParams", Null)
 				If joLP.IsInitialized Then
-					joLP.SetField("height", mBase.Height)
-					joP.RunMethod("requestLayout", Null)
+					Dim sLpType As String = GetType(joLP)
+					If sLpType.Contains("LinearLayout$LayoutParams") And parentView.NumberOfViews = 1 Then
+						parentView.Height = mBase.Height
+						joLP.SetField("height", mBase.Height)
+						joP.RunMethod("requestLayout", Null)
+						bResizedColumnHolder = True
+					End If
 				End If
 			Catch
 				If B4XDaisyApp.DebugLogs Then Log("B4XDaisyCollapse.UpdateOpenState: " & LastException.Message)
 			End Try
 			#End If
-			B4XDaisyVariants.ShiftSiblingsBelow(mBase, mBase.Height - oldH, IIf(bAnimated, 200, 0))
+			If bResizedColumnHolder = False Then
+				B4XDaisyVariants.ShiftSiblingsBelow(mBase, mBase.Height - oldH, IIf(bAnimated, 200, 0))
+			End If
 		End If
 	End If
 	

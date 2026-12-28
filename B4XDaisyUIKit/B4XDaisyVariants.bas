@@ -1,4 +1,4 @@
-﻿B4A=true
+B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=StaticCode
@@ -139,6 +139,84 @@ Sub ConvertBase64ToString(sText As String) As String
 	Private su As StringUtils
 	Dim b() As Byte = su.DecodeBase64(sText)
 	Return BytesToString(b, 0, b.Length, "UTF8")
+End Sub
+
+' Extracts the base64 payload from a Data URL (or returns raw base64 trimmed).
+Public Sub ExtractDataURLBase64(sDataURL As String) As String
+	If sDataURL = Null Then Return ""
+	Dim sClean As String = sDataURL.Trim
+	If sClean.Length = 0 Then Return ""
+	If sClean.ToLowerCase.StartsWith("data:") Then
+		Dim iB64Idx As Int = sClean.ToLowerCase.IndexOf(";base64,")
+		If iB64Idx >= 5 Then
+			Return sClean.SubString(iB64Idx + 8).Trim
+		End If
+		Dim iCommaIdx As Int = sClean.IndexOf(",")
+		If iCommaIdx >= 5 Then
+			Return sClean.SubString(iCommaIdx + 1).Trim
+		End If
+	End If
+	Return sClean
+End Sub
+
+' Serializes a bitmap into a base64 Data URL (PNG default, JPEG when requested).
+Public Sub BitmapToDataURL(bmpBmp As B4XBitmap, sMimeType As String) As String
+	If bmpBmp.IsInitialized = False Then Return ""
+	Dim sMime As String = "image/png"
+	Dim sFmt As String = "PNG"
+	If sMimeType <> Null Then
+		Dim sNorm As String = sMimeType.ToLowerCase.Trim
+		If sNorm = "image/jpeg" Or sNorm = "image/jpg" Then
+			sMime = "image/jpeg"
+			sFmt = "JPEG"
+		End If
+	End If
+	Try
+		Dim outStream As OutputStream
+		outStream.InitializeToBytesArray(0)
+		bmpBmp.WriteToStream(outStream, 100, sFmt)
+		Dim abBytes() As Byte = outStream.ToBytesArray
+		outStream.Close
+		If abBytes.Length = 0 Then Return ""
+		Dim su As StringUtils
+		Return "data:" & sMime & ";base64," & su.EncodeBase64(abBytes)
+	Catch
+		If B4XDaisyApp.DebugLogs Then Log("B4XDaisyVariants.BitmapToDataURL: " & LastException.Message)
+		Return ""
+	End Try
+End Sub
+
+' Decodes a Data URL or raw base64 image string into a B4XBitmap.
+Public Sub DataURLToBitmap(sDataURL As String) As B4XBitmap
+	Dim bmpEmpty As B4XBitmap
+	Dim sB64 As String = ExtractDataURLBase64(sDataURL)
+	If sB64.Length = 0 Then Return bmpEmpty
+	Try
+		Dim su As StringUtils
+		Dim abBytes() As Byte = su.DecodeBase64(sB64)
+		If abBytes.Length = 0 Then Return bmpEmpty
+		Dim inStream As InputStream
+		inStream.InitializeFromBytesArray(abBytes, 0, abBytes.Length)
+		Dim bmpOut As B4XBitmap
+		#If B4A
+		Dim bmpNative As Bitmap
+		bmpNative.Initialize2(inStream)
+		bmpOut = bmpNative
+		#Else If B4J
+		Dim bmpNative As Image
+		bmpNative.Initialize2(inStream)
+		bmpOut = bmpNative
+		#Else If B4i
+		Dim bmpNative As Bitmap
+		bmpNative.Initialize2(inStream)
+		bmpOut = bmpNative
+		#End If
+		inStream.Close
+		Return bmpOut
+	Catch
+		If B4XDaisyApp.DebugLogs Then Log("B4XDaisyVariants.DataURLToBitmap: " & LastException.Message)
+		Return bmpEmpty
+	End Try
 End Sub
 
 'Sets text or CSBuilder to a label.
@@ -4769,13 +4847,15 @@ Public Sub ApplyEditTextBorder(vTarget As B4XView, iBackgroundColor As Int, iBor
         cd.InitializeNewInstance("android.graphics.drawable.GradientDrawable", Null)
         cd.RunMethod("setShape", Array(0)) ' RECTANGLE
         cd.RunMethod("setColor", Array(iBackgroundColor))
-        cd.RunMethod("setCornerRadius", Array(iCornerDip))
+        Dim fCorner As Float = iCornerDip
+        cd.RunMethod("setCornerRadius", Array(fCorner))
         If iBorderWidthDip > 0 Then
             cd.RunMethod("setStroke", Array(iBorderWidthDip, iBorderColor))
         End If
         Dim jo As JavaObject = vTarget
         jo.RunMethod("setBackground", Array(cd))
     Catch
+        If B4XDaisyApp.DebugLogs Then Log("B4XDaisyVariants.ApplyEditTextBorder: " & LastException.Message)
         ' Fallback to B4X's built-in method
         vTarget.SetColorAndBorder(iBackgroundColor, iBorderWidthDip, iBorderColor, iCornerDip)
     End Try

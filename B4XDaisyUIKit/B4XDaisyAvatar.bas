@@ -1,4 +1,4 @@
-B4A=true
+﻿B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -64,6 +64,7 @@ Sub Class_Globals
 	Private mRounded As String = "rounded-full"
 	Private AvatarPath As String = "mashymain.jpg"
 	Private AvatarBmp As B4XBitmap
+	Private msDataURL As String = ""
 	Private AvatarTag As Object
 
 	Private AvatarStatus As String = "none" 'none|online|offline
@@ -346,7 +347,10 @@ Private Sub ApplyDesignerProps(mProps As Map)
 	If mProps.ContainsKey("AvatarBorderWidth") Then AvatarBorderWidth = Max(0, B4XDaisyVariants.GetPropDip(mProps, "AvatarBorderWidth", AvatarBorderWidth))
 	If mProps.ContainsKey("AvatarBorderInset") Then mfRingOffset = Max(0, B4XDaisyVariants.GetPropDip(mProps, "AvatarBorderInset", mfRingOffset))
 
-	setAvatar(B4XDaisyVariants.GetPropString(mProps, "Image", B4XDaisyVariants.GetPropString(mProps, "Avatar", AvatarPath)))
+	Dim sPropImg As String = B4XDaisyVariants.GetPropString(mProps, "Image", B4XDaisyVariants.GetPropString(mProps, "Avatar", AvatarPath))
+	If sPropImg.Trim.Length > 0 Or AvatarBmp.IsInitialized = False Then
+		setAvatar(sPropImg)
+	End If
 	msResizeMode = B4XDaisyVariants.GetPropString(mProps, "ResizeMode", msResizeMode)
 	If msResizeMode.Trim = "" Then msResizeMode = "FILL_NO_DISTORTIONS"
 	miBlurRadius = B4XDaisyVariants.GetPropInt(mProps, "BlurRadius", miBlurRadius)
@@ -521,12 +525,19 @@ Public Sub setAvatar(sPath As String)
 	Dim empty As B4XBitmap
 	If sPath = Null Then
 		AvatarPath = ""
+		msDataURL = ""
 		AvatarBmp = empty
 		LastUpscaleWarningKey = ""
 		If ivAvatar.IsInitialized Then DrawAvatar
 		Return
 	End If
-	AvatarPath = sPath.Trim
+	Dim sTrim As String = sPath.Trim
+	If sTrim.ToLowerCase.StartsWith("data:") Then
+		setDataURL(sTrim)
+		Return
+	End If
+	AvatarPath = sTrim
+	msDataURL = ""
 	If AvatarPath.Length = 0 Then
 		AvatarBmp = empty
 		LastUpscaleWarningKey = ""
@@ -542,6 +553,7 @@ Public Sub setAvatar(sPath As String)
 			AvatarBmp = empty
 		End If
 	Catch
+		If B4XDaisyApp.DebugLogs Then Log("B4XDaisyAvatar.setAvatar: " & LastException.Message)
 		AvatarBmp = empty
 	End Try
 	LastUpscaleWarningKey = ""
@@ -554,13 +566,7 @@ Public Sub getAvatar As String
 End Sub
 
 Public Sub setImage(sPath As String)
-	If sPath = Null Then
-		AvatarPath = ""
-	Else
-		AvatarPath = sPath.Trim
-	End If
-	If mBase.IsInitialized = False Then Return
-	setAvatar(AvatarPath)
+	setAvatar(sPath)
 End Sub
 
 Public Sub getImage As String
@@ -578,6 +584,7 @@ Public Sub getMask As String
 End Sub
 
 Public Sub setAvatarBitmap(bmpBmp As B4XBitmap, oTag As Object)
+	msDataURL = ""
 	AvatarBmp = bmpBmp
 	AvatarTag = oTag
 	AvatarPath = ""
@@ -588,6 +595,41 @@ End Sub
 
 Public Sub getAvatarTag As Object
 	Return AvatarTag
+End Sub
+
+'Returns the avatar bitmap as a base64 Data URL.
+Public Sub getDataURL As String
+	If msDataURL.Length > 0 Then Return msDataURL
+	Return B4XDaisyVariants.BitmapToDataURL(AvatarBmp, "image/png")
+End Sub
+
+'Decodes a Data URL (or raw base64 image) and displays it as the avatar image.
+Public Sub setDataURL(sValue As String)
+	Dim empty As B4XBitmap
+	AvatarPath = ""
+	LastUpscaleWarningKey = ""
+	mBlurCacheKey = ""
+	If sValue = Null Or sValue.Trim.Length = 0 Then
+		msDataURL = ""
+		AvatarBmp = empty
+		If ivAvatar.IsInitialized Then DrawAvatar
+		Return
+	End If
+	Dim sTrim As String = sValue.Trim
+	Dim bmpDecoded As B4XBitmap = B4XDaisyVariants.DataURLToBitmap(sTrim)
+	If bmpDecoded.IsInitialized Then
+		msAvatarType = "image"
+		AvatarBmp = bmpDecoded
+		If sTrim.ToLowerCase.StartsWith("data:") Then
+			msDataURL = sTrim
+		Else
+			msDataURL = B4XDaisyVariants.BitmapToDataURL(bmpDecoded, "image/png")
+		End If
+	Else
+		msDataURL = ""
+		AvatarBmp = empty
+	End If
+	If ivAvatar.IsInitialized Then DrawAvatar
 End Sub
 
 Public Sub setTag(oValue As Object)

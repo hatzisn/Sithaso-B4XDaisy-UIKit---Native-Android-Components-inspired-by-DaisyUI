@@ -755,6 +755,20 @@ End Sub
 #End Region
 
 #Region Cleanup
+Public Sub GetComputedWidth As Int
+	If mBase.IsInitialized = False Then Return 0
+	If mItems.Size = 0 Then Return mBase.Width
+	Dim iPadding As Int = B4XDaisyVariants.TailwindSpacingToDip(msPadding, 0)
+	Dim iMaxRight As Int = 0
+	For Each itm As B4XDaisyCountdownItem In mItems
+		If itm <> Null And itm.mBase.IsInitialized Then
+			iMaxRight = Max(iMaxRight, itm.mBase.Left + itm.mBase.Width)
+		End If
+	Next
+	If iMaxRight > 0 Then Return iMaxRight + iPadding
+	Return mBase.Width
+End Sub
+
 Public Sub GetComputedHeight As Int
 	If mBase.IsInitialized = False Then Return 0
 	Return mBase.Height

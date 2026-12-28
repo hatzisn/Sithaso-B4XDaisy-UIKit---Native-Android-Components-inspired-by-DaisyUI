@@ -199,22 +199,28 @@ Private Sub btnVideo_Click(Tag As Object)
 End Sub
 
 Private Sub btnAudio_Click(Tag As Object)
+	Dim rp As RuntimePermissions
+	rp.CheckAndRequest(rp.PERMISSION_RECORD_AUDIO)
+	Wait For B4XPage_PermissionResult (Permission As String, Done As Boolean)
+	If Done = False Then
+		B4XPages.MainPage.ShowToastError("Microphone permission denied", False)
+		Return
+	End If
 	Wait For (FileHandler.RecordAudio) Complete (Result As LoadResult)
 	If B4XDaisyApp.DebugLogs Then Log(Result.Dir)
 	If B4XDaisyApp.DebugLogs Then Log(Result.FileName)
 	If B4XDaisyApp.DebugLogs Then Log(Result.Success)
-
-	
-'	
-'	If Result <> Null And Result.Success Then
-'		lblMediaInfo.Text = "🎙 Voice Recorded:" & CRLF & _
-'			"URI: " & Result.FileName & CRLF & _
-'			"Name: " & Result.RealName & CRLF & _
-'			"Size: " & Result.Size & " bytes"
-'		B4XPages.MainPage.ShowToastSuccess("Audio recorded!", False)
-'	Else
-'		B4XPages.MainPage.ShowToastError("Audio recording cancelled", False)
-'	End If
+	If Result.Success Then
+		Dim sAudioName As String = Result.RealName
+		If sAudioName = "" Then sAudioName = Result.FileName
+		lblMediaInfo.Text = "🎙 Voice Recorded:" & CRLF & _
+			"URI: " & Result.FileName & CRLF & _
+			"Name: " & sAudioName & CRLF & _
+			"Size: " & Result.Size & " bytes"
+		B4XPages.MainPage.ShowToastSuccess("Audio recorded!", False)
+	Else
+		B4XPages.MainPage.ShowToastError("Audio recording cancelled", False)
+	End If
 End Sub
 
 Private Sub btnBrowse_Click(Tag As Object)
@@ -222,19 +228,20 @@ Private Sub btnBrowse_Click(Tag As Object)
 	If B4XDaisyApp.DebugLogs Then Log(Result.Dir)
 	If B4XDaisyApp.DebugLogs Then Log(Result.FileName)
 	If B4XDaisyApp.DebugLogs Then Log(Result.Success)
-
-'	If Result <> Null And Result.Success Then
-'		If Result.Image <> Null And Result.Image.IsInitialized Then
-'			imgPreview.setBitmap(Result.Image)
-'		End If
-'		lblMediaInfo.Text = "📁 File Selected:" & CRLF & _
-'			"Name: " & Result.RealName & CRLF & _
-'			"Type: " & Result.MimeType & CRLF & _
-'			"Size: " & Result.Size & " bytes"
-'		B4XPages.MainPage.ShowToastSuccess("File loaded!", False)
-'	Else
-'		B4XPages.MainPage.ShowToastError("File selection cancelled", False)
-'	End If
+	If Result.Success Then
+		If Result.Image <> Null And Result.Image.IsInitialized Then
+			imgPreview.setBitmap(Result.Image)
+		End If
+		Dim sFileDisplay As String = Result.RealName
+		If sFileDisplay = "" Then sFileDisplay = Result.FileName
+		lblMediaInfo.Text = "📁 File Selected:" & CRLF & _
+			"Name: " & sFileDisplay & CRLF & _
+			"Type: " & Result.MimeType & CRLF & _
+			"Size: " & Result.Size & " bytes"
+		B4XPages.MainPage.ShowToastSuccess("File loaded!", False)
+	Else
+		B4XPages.MainPage.ShowToastError("File selection cancelled", False)
+	End If
 End Sub
 
 Private Sub Chooser_Progress (Value As Int)

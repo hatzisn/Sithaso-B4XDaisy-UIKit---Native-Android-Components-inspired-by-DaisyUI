@@ -1,4 +1,4 @@
-B4A=true
+﻿B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -24,6 +24,7 @@ Version=13.4
 #DesignerProperty: Key: BorderColor, DisplayName: Border Color, FieldType: Color, DefaultValue: 0x00000000, Description: Border color override (0 = default border-base-300)
 #DesignerProperty: Key: BorderSize, DisplayName: Border Size, FieldType: Int, DefaultValue: 1, Description: Border width in dip
 #DesignerProperty: Key: InputBorder, DisplayName: Input Border, FieldType: Boolean, DefaultValue: False, Description: When True, apply B4XDaisyInput border color and width to the fieldset
+#DesignerProperty: Key: EmphasizeBorder, DisplayName: Emphasize Border, FieldType: Boolean, DefaultValue: False, Description: When True, use a lighter version of the input border color to emphasize the group border
 #DesignerProperty: Key: Required, DisplayName: Required, FieldType: Boolean, DefaultValue: False, Description: Whether at least one badge must be selected.
 #DesignerProperty: Key: HintText, DisplayName: Hint Text, FieldType: String, DefaultValue:, Description: Helper text displayed below the group.
 #DesignerProperty: Key: ErrorText, DisplayName: Error Text, FieldType: String, DefaultValue:, Description: Error text displayed below the group when validation fails.
@@ -60,6 +61,7 @@ Sub Class_Globals
 	Private mcBorderColor As Int = 0
 	Private miBorderSize As Int = 1
 	Private mbInputBorder As Boolean = False
+	Private mbEmphasizeBorder As Boolean = False
 
 	Private msBadgeSelectionMode As String = "multi"
 	Private msItemsSpec As String = ""
@@ -93,6 +95,7 @@ Sub Class_Globals
 	Private lblHintText As B4XView
 
 	Private mInternalSelectionChange As Boolean = False
+	Private mbEnabled As Boolean = True
 	Private inResize As Boolean = False
 End Sub
 
@@ -272,6 +275,7 @@ Private Sub ApplyDesignerProps(mProps As Map)
 	mcBorderColor = B4XDaisyVariants.GetPropColor(mProps, "BorderColor", mcBorderColor)
 	miBorderSize = B4XDaisyVariants.GetPropInt(mProps, "BorderSize", miBorderSize)
 	mbInputBorder = B4XDaisyVariants.GetPropBool(mProps, "InputBorder", mbInputBorder)
+	mbEmphasizeBorder = B4XDaisyVariants.GetPropBool(mProps, "EmphasizeBorder", mbEmphasizeBorder)
 
 	msBadgeSelectionMode = B4XDaisyVariants.NormalizeSelectionMode(B4XDaisyVariants.GetPropString(mProps, "BadgeSelectionMode", msBadgeSelectionMode))
 	msItemsSpec = B4XDaisyVariants.GetPropString(mProps, "Items", msItemsSpec)
@@ -309,6 +313,7 @@ Private Sub BuildRuntimeProps(iWidth As Int, iHeight As Int) As Map
 	props.Put("BorderColor", mcBorderColor)
 	props.Put("BorderSize", miBorderSize)
 	props.Put("InputBorder", mbInputBorder)
+	props.Put("EmphasizeBorder", mbEmphasizeBorder)
 	props.Put("Required", mbRequired)
 	props.Put("HintText", msHintText)
 	props.Put("ErrorText", msErrorText)
@@ -379,6 +384,7 @@ Private Sub ApplyFieldsetStyle
 	FieldsetComp.setBorderStyle(msBorderStyle)
 	FieldsetComp.setBorderSize(miBorderSize)
 	FieldsetComp.setInputBorder(mbInputBorder)
+	FieldsetComp.setEmphasizeBorder(mbEmphasizeBorder)
 	FieldsetComp.setShadow(msShadow)
 	FieldsetComp.setBackgroundColor(mcBackgroundColor)
 	If msErrorText.Length > 0 Then
@@ -510,6 +516,7 @@ Private Sub RecreateBadgeViews
 		chip.setCheckedColor(mcBadgeCheckedColor)
 		chip.setCheckedTextColor(mcBadgeCheckedTextColor)
 		chip.setChecked(startChecked)
+		chip.setClickable(mbEnabled)
 		'
 		Dim chipView As B4XView = chip.AddToParent(BadgeHost, 0, 0, 0, 0)
 		BadgeOrder.Add(id)
@@ -684,10 +691,11 @@ End Sub
 
 ' ELI5: This turns a pipe-and-colon text spec into badge item definitions.
 Private Sub BuildDefinitionsFromSpec(sSpec As String)
-	BadgeDefs.Clear
+	' An empty spec keeps programmatically added definitions (AddItem/setItems).
 	If sSpec = Null Then Return
 	Dim src As String = sSpec.Trim
 	If src.Length = 0 Then Return
+	BadgeDefs.Clear
 
 	Dim parts() As String = Regex.Split("\|", src)
 	For i = 0 To parts.Length - 1
@@ -831,9 +839,8 @@ End Sub
 ' ELI5: This reads key-value pairs and makes badge definitions from them.
 Private Sub BuildDefinitionsFromMap(mItems As Map)
 	If mItems.IsInitialized = False Then Return
-	Dim keys As List = mItems.Keys
-	For i = 0 To keys.Size - 1
-		Dim rawKey As Object = keys.Get(i)
+	Dim i As Int = 0
+	For Each rawKey As Object In mItems.Keys
 		Dim rawValue As Object = mItems.Get(rawKey)
 		Dim id As String = IIf(rawKey = Null, "", rawKey)
 		id = id.Trim
@@ -847,6 +854,7 @@ Private Sub BuildDefinitionsFromMap(mItems As Map)
 			Dim txt As String = IIf(rawValue = Null, "", rawValue)
 			AddDefinitionItem(id, txt, i + 1)
 		End If
+		i = i + 1
 	Next
 End Sub
 
@@ -1112,6 +1120,15 @@ End Sub
 ' ELI5: This returns whether input border mode is active.
 Public Sub getInputBorder As Boolean
 	Return mbInputBorder
+End Sub
+
+Public Sub setEmphasizeBorder(bValue As Boolean)
+	mbEmphasizeBorder = bValue
+	If mBase.IsInitialized Then Refresh
+End Sub
+
+Public Sub getEmphasizeBorder As Boolean
+	Return mbEmphasizeBorder
 End Sub
 
 ' ELI5: This sets the legend setting.
@@ -1531,6 +1548,20 @@ End Sub
 
 Public Sub SendToBack
 	If mBase.IsInitialized Then mBase.SendToBack
+End Sub
+
+Public Sub setEnabled(bValue As Boolean)
+	mbEnabled = bValue
+	For Each id As String In BadgeOrder
+		If BadgeById.ContainsKey(id) Then
+			Dim chip As B4XDaisyBadge = BadgeById.Get(id)
+			chip.setClickable(mbEnabled)
+		End If
+	Next
+End Sub
+
+Public Sub getEnabled As Boolean
+	Return mbEnabled
 End Sub
 
 Public Sub setVisible(bValue As Boolean)

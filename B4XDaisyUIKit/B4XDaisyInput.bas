@@ -16,6 +16,8 @@ Version=13.4
     #Event: Clear
     #Event: DateSelected (DateTick As Long, FormattedDate As String)
     #Event: TimeSelected (Hour As Int, Minute As Int)
+    #Event: DateTimeSelected (DateTimeTick As Long, FormattedDateTime As String)
+    #Event: ColorSelected (Color As Int, Hex As String)
 #End Region
 
 #Region Designer Properties
@@ -34,6 +36,30 @@ Version=13.4
     #DesignerProperty: Key: DateFormat, DisplayName: Date Format, FieldType: String, DefaultValue: yyyy-MM-dd, Description: Date format string for date picker (e.g. yyyy-MM-dd, dd/MM/yyyy).
     #DesignerProperty: Key: TimeFormat, DisplayName: Time Format, FieldType: String, DefaultValue: HH:mm, Description: Time format string for time picker (e.g. HH:mm, hh:mm a).
     #DesignerProperty: Key: Is24Hours, DisplayName: Is 24 Hours, FieldType: Boolean, DefaultValue: True, Description: Use 24-hour format for time picker.
+    #DesignerProperty: Key: DatePickerShowHeader, DisplayName: Date Picker Header, FieldType: Boolean, DefaultValue: True, Description: Show the date picker header title, headline, and divider.
+    #DesignerProperty: Key: DatePickerShowTitle, DisplayName: Date Picker Title, FieldType: Boolean, DefaultValue: True, Description: Show the date picker header title.
+    #DesignerProperty: Key: DatePickerShowHeadline, DisplayName: Date Picker Headline, FieldType: Boolean, DefaultValue: True, Description: Show the selected date headline in the date picker.
+    #DesignerProperty: Key: DatePickerShowNavigation, DisplayName: Date Picker Navigation, FieldType: Boolean, DefaultValue: True, Description: Show the month navigation row in the date picker.
+    #DesignerProperty: Key: DatePickerShowWeekdays, DisplayName: Date Picker Weekdays, FieldType: Boolean, DefaultValue: True, Description: Show the weekday labels in the date picker.
+    #DesignerProperty: Key: DatePickerShowActions, DisplayName: Date Picker Actions, FieldType: Boolean, DefaultValue: True, Description: Show the Cancel and OK buttons in the date picker.
+    #DesignerProperty: Key: DatePickerShowOutsideMonth, DisplayName: Date Picker Outside Month Days, FieldType: Boolean, DefaultValue: False, Description: Show dates from adjacent months in the date picker.
+    #DesignerProperty: Key: DatePickerShowToday, DisplayName: Date Picker Today Highlight, FieldType: Boolean, DefaultValue: True, Description: Highlight today's date in the date picker.
+    #DesignerProperty: Key: MinDate, DisplayName: Min Date, FieldType: String, DefaultValue: , Description: Minimum selectable date for date/datetime picker (matching DateFormat or yyyy-MM-dd).
+    #DesignerProperty: Key: MaxDate, DisplayName: Max Date, FieldType: String, DefaultValue: , Description: Maximum selectable date for date/datetime picker (matching DateFormat or yyyy-MM-dd).
+    #DesignerProperty: Key: TimePickerShowActions, DisplayName: Time Picker Actions, FieldType: Boolean, DefaultValue: True, Description: Show the Cancel and OK buttons in the time picker.
+    #DesignerProperty: Key: ColorPickerTitleText, DisplayName: Color Picker Title, FieldType: String, DefaultValue: Select color, Description: Header title text displayed in the color picker.
+    #DesignerProperty: Key: ColorPickerShowHeader, DisplayName: Color Picker Header, FieldType: Boolean, DefaultValue: True, Description: Show the header row (title and hex readout) in the color picker.
+    #DesignerProperty: Key: ColorPickerShowActions, DisplayName: Color Picker Actions, FieldType: Boolean, DefaultValue: True, Description: Show the Cancel and OK buttons in the color picker.
+    #DesignerProperty: Key: ColorPickerWheelThickness, DisplayName: Color Picker Wheel Thickness, FieldType: Int, DefaultValue: 20, Description: Hue ring thickness in dip for the color picker.
+    #DesignerProperty: Key: ColorPickerHandleSize, DisplayName: Color Picker Handle Size, FieldType: Int, DefaultValue: 20, Description: Draggable knob diameter in dip for the color picker.
+    #DesignerProperty: Key: ColorPickerShowColorIndicator, DisplayName: Color Picker Indicator, FieldType: Boolean, DefaultValue: True, Description: Show selected color preview inside the color wheel.
+    #DesignerProperty: Key: PickerBackgroundColor, DisplayName: Picker Background Color, FieldType: Color, DefaultValue: 0, Description: Background color for date/time/datetime/color popup pickers (0 = theme base-200).
+    #DesignerProperty: Key: PickerOkText, DisplayName: Picker OK Text, FieldType: String, DefaultValue: OK, Description: Caption for the OK button in date/time/datetime/color popup pickers.
+    #DesignerProperty: Key: PickerCancelText, DisplayName: Picker Cancel Text, FieldType: String, DefaultValue: Cancel, Description: Caption for the Cancel button in date/time/datetime/color popup pickers.
+    #DesignerProperty: Key: PickerOkVariant, DisplayName: Picker OK Variant, FieldType: String, DefaultValue: primary, List: none|neutral|primary|secondary|accent|info|success|warning|error|ghost|outline|soft|dash|link, Description: DaisyUI variant or style for the OK button in popup pickers.
+    #DesignerProperty: Key: PickerCancelVariant, DisplayName: Picker Cancel Variant, FieldType: String, DefaultValue: ghost, List: none|neutral|primary|secondary|accent|info|success|warning|error|ghost|outline|soft|dash|link, Description: DaisyUI variant or style for the Cancel button in popup pickers.
+    #DesignerProperty: Key: PickerButtonsSize, DisplayName: Picker Buttons Size, FieldType: String, DefaultValue: md, List: xs|sm|md|lg, Description: Size token for action buttons in popup pickers.
+    #DesignerProperty: Key: PickerActionsJustify, DisplayName: Picker Actions Justify, FieldType: String, DefaultValue: end, List: start|center|end, Description: Horizontal alignment of action buttons in popup pickers.
     #DesignerProperty: Key: MinValue, DisplayName: Min Value, FieldType: String, DefaultValue: 0, Description: Minimum value for stepper input type.
     #DesignerProperty: Key: MaxValue, DisplayName: Max Value, FieldType: String, DefaultValue: 100, Description: Maximum value for stepper input type.
     #DesignerProperty: Key: StepValue, DisplayName: Step Value, FieldType: String, DefaultValue: 1, Description: Increment/decrement amount for stepper input type.
@@ -111,10 +137,34 @@ Version=13.4
         Private msDateFormat As String = "yyyy-MM-dd"
         Private msTimeFormat As String = "HH:mm"
         Private mbIs24Hours As Boolean = True
+        Private mbDatePickerShowHeader As Boolean = True
+        Private mbDatePickerShowTitle As Boolean = True
+        Private mbDatePickerShowHeadline As Boolean = True
+        Private mbDatePickerShowNavigation As Boolean = True
+        Private mbDatePickerShowWeekdays As Boolean = True
+        Private mbDatePickerShowActions As Boolean = True
+        Private mbDatePickerShowOutsideMonth As Boolean = False
+        Private mbDatePickerShowToday As Boolean = True
         Private msMinDate As String = ""
         Private msMaxDate As String = ""
-        Private mDatePicker As AC_DatePicker
-        Private mTimePicker As AC_TimePicker
+        Private mbTimePickerShowActions As Boolean = True
+        Private msColorPickerTitleText As String = "Select color"
+        Private mbColorPickerShowHeader As Boolean = True
+        Private mbColorPickerShowActions As Boolean = True
+        Private miColorPickerWheelThickness As Int = 20
+        Private miColorPickerHandleSize As Int = 20
+        Private mbColorPickerShowColorIndicator As Boolean = True
+        Private mcPickerBackgroundColor As Int = 0
+        Private msPickerOkText As String = "OK"
+        Private msPickerCancelText As String = "Cancel"
+        Private msPickerOkVariant As String = "primary"
+        Private msPickerCancelVariant As String = "ghost"
+        Private msPickerButtonsSize As String = "md"
+        Private msPickerActionsJustify As String = "end"
+        Private mDatePicker As B4XDaisyDatePicker
+        Private mTimePicker As B4XDaisyTimePicker
+        Private mColorPicker As B4XDaisyColorPicker
+        Private mDateTimeDateTick As Long = 0
         Private msPasswordChar As String = ""
         Private msIconLeft As String = ""
         Private msIconRight As String = ""
@@ -364,6 +414,30 @@ Version=13.4
         msDateFormat = B4XDaisyVariants.GetPropString(mProps, "DateFormat", msDateFormat)
         msTimeFormat = B4XDaisyVariants.GetPropString(mProps, "TimeFormat", msTimeFormat)
         mbIs24Hours = B4XDaisyVariants.GetPropBool(mProps, "Is24Hours", mbIs24Hours)
+        mbDatePickerShowHeader = B4XDaisyVariants.GetPropBool(mProps, "DatePickerShowHeader", mbDatePickerShowHeader)
+        mbDatePickerShowTitle = B4XDaisyVariants.GetPropBool(mProps, "DatePickerShowTitle", mbDatePickerShowTitle)
+        mbDatePickerShowHeadline = B4XDaisyVariants.GetPropBool(mProps, "DatePickerShowHeadline", mbDatePickerShowHeadline)
+        mbDatePickerShowNavigation = B4XDaisyVariants.GetPropBool(mProps, "DatePickerShowNavigation", mbDatePickerShowNavigation)
+        mbDatePickerShowWeekdays = B4XDaisyVariants.GetPropBool(mProps, "DatePickerShowWeekdays", mbDatePickerShowWeekdays)
+        mbDatePickerShowActions = B4XDaisyVariants.GetPropBool(mProps, "DatePickerShowActions", mbDatePickerShowActions)
+        mbDatePickerShowOutsideMonth = B4XDaisyVariants.GetPropBool(mProps, "DatePickerShowOutsideMonth", mbDatePickerShowOutsideMonth)
+        mbDatePickerShowToday = B4XDaisyVariants.GetPropBool(mProps, "DatePickerShowToday", mbDatePickerShowToday)
+        msMinDate = B4XDaisyVariants.GetPropString(mProps, "MinDate", msMinDate)
+        msMaxDate = B4XDaisyVariants.GetPropString(mProps, "MaxDate", msMaxDate)
+        mbTimePickerShowActions = B4XDaisyVariants.GetPropBool(mProps, "TimePickerShowActions", mbTimePickerShowActions)
+        msColorPickerTitleText = B4XDaisyVariants.GetPropString(mProps, "ColorPickerTitleText", msColorPickerTitleText)
+        mbColorPickerShowHeader = B4XDaisyVariants.GetPropBool(mProps, "ColorPickerShowHeader", mbColorPickerShowHeader)
+        mbColorPickerShowActions = B4XDaisyVariants.GetPropBool(mProps, "ColorPickerShowActions", mbColorPickerShowActions)
+        miColorPickerWheelThickness = Max(4, B4XDaisyVariants.GetPropInt(mProps, "ColorPickerWheelThickness", miColorPickerWheelThickness))
+        miColorPickerHandleSize = Max(8, B4XDaisyVariants.GetPropInt(mProps, "ColorPickerHandleSize", miColorPickerHandleSize))
+        mbColorPickerShowColorIndicator = B4XDaisyVariants.GetPropBool(mProps, "ColorPickerShowColorIndicator", mbColorPickerShowColorIndicator)
+        mcPickerBackgroundColor = B4XDaisyVariants.GetPropColor(mProps, "PickerBackgroundColor", mcPickerBackgroundColor)
+        msPickerOkText = B4XDaisyVariants.GetPropString(mProps, "PickerOkText", msPickerOkText)
+        msPickerCancelText = B4XDaisyVariants.GetPropString(mProps, "PickerCancelText", msPickerCancelText)
+        msPickerOkVariant = B4XDaisyVariants.GetPropString(mProps, "PickerOkVariant", msPickerOkVariant)
+        msPickerCancelVariant = B4XDaisyVariants.GetPropString(mProps, "PickerCancelVariant", msPickerCancelVariant)
+        msPickerButtonsSize = B4XDaisyVariants.GetPropString(mProps, "PickerButtonsSize", msPickerButtonsSize)
+        msPickerActionsJustify = B4XDaisyVariants.GetPropString(mProps, "PickerActionsJustify", msPickerActionsJustify)
         msPasswordChar = B4XDaisyVariants.GetPropString(mProps, "PasswordChar", msPasswordChar)
         msIconLeft = B4XDaisyVariants.GetPropString(mProps, "IconLeft", msIconLeft)
         msIconRight = B4XDaisyVariants.GetPropString(mProps, "IconRight", msIconRight)
@@ -408,6 +482,11 @@ Version=13.4
                 mbPasswordVisible = False
                 mbReadOnly = True
                 If msIconRight = "" Then msIconRight = "clock-regular-full.svg"
+            Else If msInputType = "datetime" Then
+                mbPasswordInput = False
+                mbPasswordVisible = False
+                mbReadOnly = True
+                If msIconRight = "" Then msIconRight = "calendar-days-regular-full.svg"
             Else
                 mbPasswordInput = False
                 mbPasswordVisible = False
@@ -481,11 +560,7 @@ Version=13.4
     If msValidationState = "error" Then
         displayedHint = ResolveValidationErrorText
     End If
-    Dim rawHintH As Int = 0
-    If displayedHint.Length > 0 Then
-        Dim hintTxtSize As Float = B4XDaisyVariants.ResolveTextSizeDip("text-xs")
-        rawHintH = B4XDaisyVariants.MeasureTextHeightSafe(displayedHint, hintTxtSize, Typeface.DEFAULT, w - 4dip, 4dip)
-    End If
+    Dim rawHintH As Int = ResolveReservedHintHeight(w)
 
 Dim totalH As Int = labelAboveH + inputH
 If rawHintH > 0 Then totalH = totalH + gap + rawHintH
@@ -591,10 +666,11 @@ Else
     pnlRightIcon.SetLayoutAnimated(0, 0, 0, 0, 0)
 End If
 
+        Dim iBorderDip As Int = Max(1dip, B4XDaisyVariants.GetBorderDip(1dip))
         If leftW > 0 And leftIsLabel Then
             pnlLeftLabel.Visible = True
-            Dim lblLeftH As Int = inputH - 8dip
-            pnlLeftLabel.SetLayoutAnimated(0, 0, (inputH - lblLeftH) / 2, leftW, lblLeftH)
+            Dim lblLeftH As Int = Max(0, inputH - iBorderDip * 2)
+            pnlLeftLabel.SetLayoutAnimated(0, 0, iBorderDip, leftW, lblLeftH)
             lblLeftLabel.SetLayoutAnimated(0, 12dip, 0, leftW - 12dip, lblLeftH)
             lblLeftLabel.Text = msLabelLeft
             lblLeftLabel.TextSize = ResolveTextSize
@@ -609,8 +685,8 @@ End If
 
         If rightW > 0 And rightIsLabel Then
             pnlRightLabel.Visible = True
-            Dim lblRightH As Int = inputH - 8dip
-            pnlRightLabel.SetLayoutAnimated(0, w - rightW, (inputH - lblRightH) / 2, rightW, lblRightH)
+            Dim lblRightH As Int = Max(0, inputH - iBorderDip * 2)
+            pnlRightLabel.SetLayoutAnimated(0, w - rightW, iBorderDip, rightW, lblRightH)
             lblRightLabel.SetLayoutAnimated(0, 0, 0, rightW - 12dip, lblRightH)
             lblRightLabel.Text = msLabelRight
             lblRightLabel.TextSize = ResolveTextSize
@@ -927,17 +1003,33 @@ End If
     If msValidationState = "error" Then
         displayedHint = ResolveValidationErrorText
     End If
-    Dim rawHintH As Int = 0
-    If displayedHint.Length > 0 Then
-        Dim hintTxtSize As Float = B4XDaisyVariants.ResolveTextSizeDip("text-xs")
-        rawHintH = B4XDaisyVariants.MeasureTextHeightSafe(displayedHint, hintTxtSize, Typeface.DEFAULT, w - 4dip, 0)
-    End If
-    Dim hintPanelH As Int = 0
-    If rawHintH > 0 Then hintPanelH = rawHintH + 4dip
+    Dim rawHintH As Int = ResolveReservedHintHeight(w)
     Dim totalH As Int = labelAboveH + inputH
-    If hintPanelH > 0 Then totalH = totalH + gap + hintPanelH
+    If rawHintH > 0 Then totalH = totalH + gap + rawHintH
     If mBase.IsInitialized And mBase.Height > 0 Then Return mBase.Height
     Return totalH
+End Sub
+
+Private Sub ResolveReservedHintHeight(iWidth As Int) As Int
+    Dim fHintSize As Float = B4XDaisyVariants.ResolveTextSizeDip("text-xs")
+    Dim iMaxH As Int = 0
+    Dim sDisplayed As String = msHintText
+    If msValidationState = "error" Then sDisplayed = ResolveValidationErrorText
+    If sDisplayed.Length > 0 Then
+        iMaxH = Max(iMaxH, B4XDaisyVariants.MeasureTextHeightSafe(sDisplayed, fHintSize, Typeface.DEFAULT, iWidth - 4dip, 4dip))
+    End If
+    If mbRequired Or msValidationPattern.Length > 0 Or miMinLength > 0 Or miMaxLength > 0 Then
+        Dim sCandidates() As String = Array As String(msHintText, msErrorText, msRequiredErrorText, msMinLengthErrorText, msMaxLengthErrorText, msPatternErrorText)
+        For Each sCandidate As String In sCandidates
+            If sCandidate <> Null And sCandidate.Length > 0 Then
+                iMaxH = Max(iMaxH, B4XDaisyVariants.MeasureTextHeightSafe(sCandidate, fHintSize, Typeface.DEFAULT, iWidth - 4dip, 4dip))
+            End If
+        Next
+        If mbRequired And iMaxH = 0 Then
+            iMaxH = B4XDaisyVariants.MeasureTextHeightSafe("This field is required", fHintSize, Typeface.DEFAULT, iWidth - 4dip, 4dip)
+        End If
+    End If
+    Return iMaxH
 End Sub
 
 Public Sub GetActualHeight As Int
@@ -1063,6 +1155,7 @@ Private Sub ApplyVisual
             borderColor = B4XDaisyVariants.Blend(baseContent, bgColor, 0.2)
         End If
     Else
+        If mbFocused And msVariant <> "ghost" Then borderDip = Max(borderDip, 2dip)
         Select msValidationState
             Case "valid": borderColor = B4XDaisyVariants.GetTokenColor("--color-success", 0xFF22C55E)
             Case "error": borderColor = B4XDaisyVariants.GetTokenColor("--color-error", 0xFFEF4444)
@@ -1149,7 +1242,7 @@ Private Sub ApplyVisual
             If postTxt <> msText Then
                 edtInput.Text = msText
             End If
-            If mbEnabled And shouldFloat = False And mbPasswordInput = False Then
+            If mbEnabled And shouldFloat = False And mbPasswordInput = False And Not(mbFloatingLabel And msLabelAbove.Length > 0) Then
                 Dim joH As JavaObject = edtInput
                 joH.RunMethod("setHint", Array(msPlaceholder))
                 joH.RunMethod("setHintTextColor", Array(hintColor))
@@ -1198,19 +1291,26 @@ End Sub
 
 Private Sub ResolveHeightDip As Int
     Dim baseH As Int
+    Dim iLineH As Int
     Select msSize
-        Case "lg": baseH = 48dip
-        Case "xl": baseH = 56dip
-        Case Else: baseH = 40dip
+        Case "lg"
+            baseH = 48dip
+            iLineH = 26dip
+        Case "xl"
+            baseH = 56dip
+            iLineH = 30dip
+        Case Else
+            baseH = 40dip
+            iLineH = 22dip
     End Select
-    ' Multiline: scale height by line count, enforcing min height of 80dip (min-h-20)
+    ' Multiline: scale height by text line height + 16dip vertical padding, min 80dip (min-h-20)
     If mbSingleLine = False Then
         If mbAutoHeight Then
-            Dim lines As Int = GetTextLineCount
-            Dim count As Int = Max(2, Min(miMaxLines, lines))
-            Return baseH * count
+            Dim iLines As Int = GetTextLineCount
+            Dim iCount As Int = Max(2, Min(miMaxLines, iLines))
+            Return Max(80dip, (iCount * iLineH) + 16dip)
         Else
-            Return Max(80dip, baseH * miMaxLines)
+            Return Max(80dip, (miMaxLines * iLineH) + 16dip)
         End If
     End If
     Return baseH
@@ -1457,7 +1557,7 @@ Private Sub ApplyNativeProperties
         ' ReadOnly: focusable + selectable but not editable.
         ' ApplyInputType already restored the correct KeyListener for the current
         ' input type, so we only need to null it out when ReadOnly=True.
-        If msInputType = "date" Or msInputType = "time" Or msInputType = "color" Then
+        If msInputType = "date" Or msInputType = "time" Or msInputType = "datetime" Or msInputType = "color" Then
             jo.RunMethod("setFocusable", Array(False))
             jo.RunMethod("setFocusableInTouchMode", Array(False))
             jo.RunMethod("setCursorVisible", Array(False))
@@ -1533,6 +1633,10 @@ End Sub
 Public Sub setPlaceholder(sValue As String)
     If sValue = Null Then sValue = ""
     msPlaceholder = sValue
+    If mBase.IsInitialized Then
+        Refresh
+        Return
+    End If
     #If B4A
         If edtInput.IsInitialized Then
         Dim jo3 As JavaObject = edtInput
@@ -1690,6 +1794,10 @@ Public Sub setInputType(sValue As String)
         mbPasswordInput = False: mbPasswordVisible = False
         mbReadOnly = True
         If msIconRight = "" Then msIconRight = "clock-regular-full.svg"
+    Else If msInputType = "datetime" Then
+        mbPasswordInput = False: mbPasswordVisible = False
+        mbReadOnly = True
+        If msIconRight = "" Then msIconRight = "calendar-days-regular-full.svg"
     Else
         mbPasswordInput = False: mbPasswordVisible = False
     End If
@@ -2554,6 +2662,10 @@ Private Sub edt_Click
         ShowDatePicker
     Else If msInputType = "time" Then
         ShowTimePicker
+    Else If msInputType = "datetime" Then
+        ShowDateTimePicker
+    Else If msInputType = "color" Then
+        ShowColorPicker
     End If
     Dim payload As Object = mTag
     If payload = Null Then payload = mBase
@@ -2573,6 +2685,10 @@ Private Sub pnlSurface_Click
         ShowDatePicker
     Else If msInputType = "time" Then
         ShowTimePicker
+    Else If msInputType = "datetime" Then
+        ShowDateTimePicker
+    Else If msInputType = "color" Then
+        ShowColorPicker
     Else
         If edtInput.IsInitialized Then
         #If B4A
@@ -2594,6 +2710,8 @@ Private Sub pnlLeftIcon_Click
     If msInputType = "stepper" Then UpdateStepperValue(-mfStepValue)
     If msInputType = "date" Then ShowDatePicker
     If msInputType = "time" Then ShowTimePicker
+    If msInputType = "datetime" Then ShowDateTimePicker
+    If msInputType = "color" Then ShowColorPicker
     If xui.SubExists(mCallBack, mEventName & "_PrependClick", 0) Then
         CallSub(mCallBack, mEventName & "_PrependClick")
     End If
@@ -2604,6 +2722,8 @@ Private Sub pnlRightIcon_Click
     If msInputType = "stepper" Then UpdateStepperValue(mfStepValue)
     If msInputType = "date" Then ShowDatePicker
     If msInputType = "time" Then ShowTimePicker
+    If msInputType = "datetime" Then ShowDateTimePicker
+    If msInputType = "color" Then ShowColorPicker
     If msInputType = "search" Then
         ClearSearchText
         Return
@@ -2621,6 +2741,12 @@ Private Sub pnlFlt_Click
             Return
         Else If msInputType = "time" Then
             ShowTimePicker
+            Return
+        Else If msInputType = "datetime" Then
+            ShowDateTimePicker
+            Return
+        Else If msInputType = "color" Then
+            ShowColorPicker
             Return
         End If
         Dim jo As JavaObject = edtInput
@@ -2868,6 +2994,70 @@ Public Sub getIs24Hours As Boolean
     Return mbIs24Hours
 End Sub
 
+Public Sub setDatePickerShowHeader(bValue As Boolean)
+    mbDatePickerShowHeader = bValue
+End Sub
+
+Public Sub getDatePickerShowHeader As Boolean
+    Return mbDatePickerShowHeader
+End Sub
+
+Public Sub setDatePickerShowTitle(bValue As Boolean)
+    mbDatePickerShowTitle = bValue
+End Sub
+
+Public Sub getDatePickerShowTitle As Boolean
+    Return mbDatePickerShowTitle
+End Sub
+
+Public Sub setDatePickerShowHeadline(bValue As Boolean)
+    mbDatePickerShowHeadline = bValue
+End Sub
+
+Public Sub getDatePickerShowHeadline As Boolean
+    Return mbDatePickerShowHeadline
+End Sub
+
+Public Sub setDatePickerShowNavigation(bValue As Boolean)
+    mbDatePickerShowNavigation = bValue
+End Sub
+
+Public Sub getDatePickerShowNavigation As Boolean
+    Return mbDatePickerShowNavigation
+End Sub
+
+Public Sub setDatePickerShowWeekdays(bValue As Boolean)
+    mbDatePickerShowWeekdays = bValue
+End Sub
+
+Public Sub getDatePickerShowWeekdays As Boolean
+    Return mbDatePickerShowWeekdays
+End Sub
+
+Public Sub setDatePickerShowActions(bValue As Boolean)
+    mbDatePickerShowActions = bValue
+End Sub
+
+Public Sub getDatePickerShowActions As Boolean
+    Return mbDatePickerShowActions
+End Sub
+
+Public Sub setDatePickerShowOutsideMonth(bValue As Boolean)
+    mbDatePickerShowOutsideMonth = bValue
+End Sub
+
+Public Sub getDatePickerShowOutsideMonth As Boolean
+    Return mbDatePickerShowOutsideMonth
+End Sub
+
+Public Sub setDatePickerShowToday(bValue As Boolean)
+    mbDatePickerShowToday = bValue
+End Sub
+
+Public Sub getDatePickerShowToday As Boolean
+    Return mbDatePickerShowToday
+End Sub
+
 Public Sub setMinDate(sValue As String)
     msMinDate = sValue
 End Sub
@@ -2884,60 +3074,247 @@ Public Sub getMaxDate As String
     Return msMaxDate
 End Sub
 
+Public Sub setTimePickerShowActions(bValue As Boolean)
+    mbTimePickerShowActions = bValue
+End Sub
+
+Public Sub getTimePickerShowActions As Boolean
+    Return mbTimePickerShowActions
+End Sub
+
+Public Sub setColorPickerTitleText(sValue As String)
+    msColorPickerTitleText = sValue
+End Sub
+
+Public Sub getColorPickerTitleText As String
+    Return msColorPickerTitleText
+End Sub
+
+Public Sub setColorPickerShowHeader(bValue As Boolean)
+    mbColorPickerShowHeader = bValue
+End Sub
+
+Public Sub getColorPickerShowHeader As Boolean
+    Return mbColorPickerShowHeader
+End Sub
+
+Public Sub setColorPickerShowActions(bValue As Boolean)
+    mbColorPickerShowActions = bValue
+End Sub
+
+Public Sub getColorPickerShowActions As Boolean
+    Return mbColorPickerShowActions
+End Sub
+
+Public Sub setColorPickerWheelThickness(iValue As Int)
+    miColorPickerWheelThickness = Max(4, iValue)
+End Sub
+
+Public Sub getColorPickerWheelThickness As Int
+    Return miColorPickerWheelThickness
+End Sub
+
+Public Sub setColorPickerHandleSize(iValue As Int)
+    miColorPickerHandleSize = Max(8, iValue)
+End Sub
+
+Public Sub getColorPickerHandleSize As Int
+    Return miColorPickerHandleSize
+End Sub
+
+Public Sub setColorPickerShowColorIndicator(bValue As Boolean)
+    mbColorPickerShowColorIndicator = bValue
+End Sub
+
+Public Sub getColorPickerShowColorIndicator As Boolean
+    Return mbColorPickerShowColorIndicator
+End Sub
+
+Public Sub setPickerBackgroundColor(iValue As Int)
+    mcPickerBackgroundColor = iValue
+End Sub
+
+Public Sub getPickerBackgroundColor As Int
+    Return mcPickerBackgroundColor
+End Sub
+
+Public Sub setPickerOkText(sValue As String)
+    msPickerOkText = sValue
+End Sub
+
+Public Sub getPickerOkText As String
+    Return msPickerOkText
+End Sub
+
+Public Sub setPickerCancelText(sValue As String)
+    msPickerCancelText = sValue
+End Sub
+
+Public Sub getPickerCancelText As String
+    Return msPickerCancelText
+End Sub
+
+Public Sub setPickerOkVariant(sValue As String)
+    msPickerOkVariant = sValue
+End Sub
+
+Public Sub getPickerOkVariant As String
+    Return msPickerOkVariant
+End Sub
+
+Public Sub setPickerCancelVariant(sValue As String)
+    msPickerCancelVariant = sValue
+End Sub
+
+Public Sub getPickerCancelVariant As String
+    Return msPickerCancelVariant
+End Sub
+
+Public Sub setPickerButtonsSize(sValue As String)
+    msPickerButtonsSize = sValue
+End Sub
+
+Public Sub getPickerButtonsSize As String
+    Return msPickerButtonsSize
+End Sub
+
+Public Sub setPickerActionsJustify(sValue As String)
+    msPickerActionsJustify = sValue
+End Sub
+
+Public Sub getPickerActionsJustify As String
+    Return msPickerActionsJustify
+End Sub
+
+Public Sub ShowDateTimePicker
+    mDateTimeDateTick = 0
+    ShowDatePicker
+End Sub
+
 Public Sub ShowDatePicker
     If mDatePicker.IsInitialized = False Then
         mDatePicker.Initialize(Me, "mDatePicker")
     End If
-    If msMinDate.Length > 0 Then mDatePicker.SetMinDate(FormatDateForNativePicker(msMinDate))
-    If msMaxDate.Length > 0 Then mDatePicker.SetMaxDate(FormatDateForNativePicker(msMaxDate))
-    
-    Dim initialTick As Long = DateTime.Now
-    Dim sVal As String = msText.Trim
-    If sVal.Length > 0 Then
-        Dim oldFmt As String = DateTime.DateFormat
-        Try
-            DateTime.DateFormat = msDateFormat
-            initialTick = DateTime.DateParse(sVal)
-            DateTime.DateFormat = oldFmt
-        Catch
-            DateTime.DateFormat = oldFmt
-            initialTick = DateTime.Now
-        End Try
+    mDatePicker.setShowHeader(mbDatePickerShowHeader)
+    mDatePicker.setShowTitle(mbDatePickerShowTitle)
+    mDatePicker.setShowHeadline(mbDatePickerShowHeadline)
+    mDatePicker.setShowNavigation(mbDatePickerShowNavigation)
+    mDatePicker.setShowWeekdays(mbDatePickerShowWeekdays)
+    mDatePicker.setShowActions(mbDatePickerShowActions)
+    mDatePicker.setShowOutsideMonth(mbDatePickerShowOutsideMonth)
+    mDatePicker.setShowToday(mbDatePickerShowToday)
+    mDatePicker.setBackgroundColor(mcPickerBackgroundColor)
+    mDatePicker.setOkText(msPickerOkText)
+    mDatePicker.setCancelText(msPickerCancelText)
+    mDatePicker.setOkVariant(msPickerOkVariant)
+    mDatePicker.setCancelVariant(msPickerCancelVariant)
+    mDatePicker.setButtonsSize(msPickerButtonsSize)
+    mDatePicker.setActionsJustify(msPickerActionsJustify)
+    Dim lInitialTick As Long = 0
+    If msInputType = "datetime" Then
+        lInitialTick = ParseDateFromDateTimeText(msText)
+    Else
+        lInitialTick = ParseDateTickWithFallback(msText, msDateFormat)
     End If
-    mDatePicker.Show(initialTick)
+    If lInitialTick <= 0 Then lInitialTick = DateTime.Now
+    Dim lMinTick As Long = 0
+    Dim lMaxTick As Long = 0
+    If msMinDate.Trim.Length > 0 Then lMinTick = ParseDateTickWithFallback(msMinDate, msDateFormat)
+    If msMaxDate.Trim.Length > 0 Then lMaxTick = ParseDateTickWithFallback(msMaxDate, msDateFormat)
+    Dim vAnchor As B4XView = mBase
+    If pnlSurface.IsInitialized Then vAnchor = pnlSurface
+    mDatePicker.Open(vAnchor, lInitialTick, lMinTick, lMaxTick)
 End Sub
 
-Private Sub FormatDateForNativePicker(sDateStr As String) As String
-    If sDateStr.Trim.Length = 0 Then Return ""
-    Dim oldFmt As String = DateTime.DateFormat
-    Dim tick As Long = 0
+Private Sub ParseDateTickValue(sValue As String, sFormat As String) As Long
+    If sValue = Null Then Return 0
+    Dim sTrim As String = sValue.Trim
+    If sTrim.Length = 0 Then Return 0
+    If sFormat.Trim.Length = 0 Then Return 0
+    Dim sOldFmt As String = DateTime.DateFormat
+    Dim lTick As Long = 0
     Try
-        DateTime.DateFormat = msDateFormat
-        tick = DateTime.DateParse(sDateStr.Trim)
-        DateTime.DateFormat = "dd/MM/yyyy"
-        Dim res As String = DateTime.Date(tick)
-        DateTime.DateFormat = oldFmt
-        Return res
+        DateTime.DateFormat = sFormat
+        lTick = DateTime.DateParse(sTrim)
     Catch
-        DateTime.DateFormat = oldFmt
-        Return sDateStr
+        If B4XDaisyApp.DebugLogs Then Log("B4XDaisyInput.ParseDateTickValue: " & LastException.Message)
+        lTick = 0
     End Try
+    DateTime.DateFormat = sOldFmt
+    Return lTick
 End Sub
 
-Private Sub mDatePicker_OkClicked (lDateTick As Long)
-    Dim oldFmt As String = DateTime.DateFormat
-    Dim formattedDate As String
+Private Sub ParseDateTickWithFallback(sValue As String, sFormat As String) As Long
+    Dim lTick As Long = ParseDateTickValue(sValue, sFormat)
+    If lTick <= 0 And sFormat <> "yyyy-MM-dd" Then lTick = ParseDateTickValue(sValue, "yyyy-MM-dd")
+    Return lTick
+End Sub
+
+Private Sub ParseDateFromDateTimeText(sValue As String) As Long
+    If sValue = Null Then Return 0
+    Dim sTrim As String = sValue.Trim
+    If sTrim.Length = 0 Then Return 0
+    Dim lTick As Long = ParseDateTickWithFallback(sTrim, msDateFormat)
+    If lTick > 0 Then Return lTick
+    Dim tokens() As String = Regex.Split(" ", sTrim)
+    For iCount = 1 To Min(3, tokens.Length)
+        Dim sCandidate As String = ""
+        For i = 0 To iCount - 1
+            If sCandidate.Length > 0 Then sCandidate = sCandidate & " "
+            sCandidate = sCandidate & tokens(i)
+        Next
+        lTick = ParseDateTickWithFallback(sCandidate, msDateFormat)
+        If lTick > 0 Then Return lTick
+    Next
+    Return 0
+End Sub
+
+Private Sub ParseTimeFromDateTimeText(sValue As String) As Map
+    Dim mEmpty As Map = CreateMap("hour": -1, "minute": -1)
+    If sValue = Null Then Return mEmpty
+    Dim sTrim As String = sValue.Trim
+    If sTrim.Length = 0 Then Return mEmpty
+    If msInputType <> "datetime" Then Return ParseTimeParts(sTrim)
+    Dim tokens() As String = Regex.Split(" ", sTrim)
+    For iCount = 2 To 1 Step -1
+        If tokens.Length >= iCount Then
+            Dim iStart As Int = tokens.Length - iCount
+            Dim sCandidate As String = ""
+            For i = iStart To tokens.Length - 1
+                If sCandidate.Length > 0 Then sCandidate = sCandidate & " "
+                sCandidate = sCandidate & tokens(i)
+            Next
+            Dim mParsed As Map = ParseTimeParts(sCandidate)
+            If mParsed.Get("hour") >= 0 Then Return mParsed
+        End If
+    Next
+    Return mEmpty
+End Sub
+
+Private Sub FormatDateText(lDateTick As Long) As String
+    Dim sOldFmt As String = DateTime.DateFormat
+    Dim sFormatted As String = ""
     Try
         DateTime.DateFormat = msDateFormat
-        formattedDate = DateTime.Date(lDateTick)
-        DateTime.DateFormat = oldFmt
+        sFormatted = DateTime.Date(lDateTick)
     Catch
-        DateTime.DateFormat = oldFmt
-        formattedDate = DateTime.Date(lDateTick)
+        If B4XDaisyApp.DebugLogs Then Log("B4XDaisyInput.FormatDateText: " & LastException.Message)
+        sFormatted = DateTime.Date(lDateTick)
     End Try
-    setText(formattedDate)
+    DateTime.DateFormat = sOldFmt
+    Return sFormatted
+End Sub
+
+Private Sub mDatePicker_DateSelected (lDateTick As Long)
+    If msInputType = "datetime" Then
+        mDateTimeDateTick = lDateTick
+        ShowTimePicker
+        Return
+    End If
+    Dim sFormatted As String = FormatDateText(lDateTick)
+    setText(sFormatted)
     If xui.SubExists(mCallBack, mEventName & "_DateSelected", 2) Then
-        CallSub3(mCallBack, mEventName & "_DateSelected", lDateTick, formattedDate)
+        CallSub3(mCallBack, mEventName & "_DateSelected", lDateTick, sFormatted)
     End If
 End Sub
 
@@ -2945,34 +3322,139 @@ Public Sub ShowTimePicker
     If mTimePicker.IsInitialized = False Then
         mTimePicker.Initialize(Me, "mTimePicker")
     End If
-    Dim initialTick As Long = DateTime.Now
-    Dim sVal As String = msText.Trim
-    If sVal.Length > 0 Then
-        Dim oldFmt As String = DateTime.TimeFormat
-        Try
-            DateTime.TimeFormat = msTimeFormat
-            initialTick = DateTime.TimeParse(sVal)
-            DateTime.TimeFormat = oldFmt
-        Catch
-            DateTime.TimeFormat = oldFmt
-            initialTick = DateTime.Now
-        End Try
+    mTimePicker.setShowActions(mbTimePickerShowActions)
+    mTimePicker.setBackgroundColor(mcPickerBackgroundColor)
+    mTimePicker.setOkText(msPickerOkText)
+    mTimePicker.setCancelText(msPickerCancelText)
+    mTimePicker.setOkVariant(msPickerOkVariant)
+    mTimePicker.setCancelVariant(msPickerCancelVariant)
+    mTimePicker.setButtonsSize(msPickerButtonsSize)
+    mTimePicker.setActionsJustify(msPickerActionsJustify)
+    Dim iHour As Int = DateTime.GetHour(DateTime.Now)
+    Dim iMinute As Int = DateTime.GetMinute(DateTime.Now)
+    Dim mParts As Map = ParseTimeFromDateTimeText(msText)
+    Dim iParsedHour As Int = mParts.Get("hour")
+    If iParsedHour >= 0 Then
+        iHour = iParsedHour
+        iMinute = mParts.Get("minute")
     End If
-    mTimePicker.Show(initialTick, mbIs24Hours)
+    Dim vAnchor As B4XView = mBase
+    If pnlSurface.IsInitialized Then vAnchor = pnlSurface
+    mTimePicker.Open(vAnchor, iHour, iMinute, mbIs24Hours)
 End Sub
 
-Private Sub mTimePicker_OkClicked (iHour As Int, iMinute As Int)
-    Dim timeStr As String
-    If mbIs24Hours Then
-        timeStr = NumberFormat(iHour, 2, 0) & ":" & NumberFormat(iMinute, 2, 0)
-    Else
-        Dim ampm As String = IIf(iHour < 12, "AM", "PM")
-        Dim h12 As Int = iHour Mod 12
-        If h12 = 0 Then h12 = 12
-        timeStr = NumberFormat(h12, 2, 0) & ":" & NumberFormat(iMinute, 2, 0) & " " & ampm
+Public Sub ShowColorPicker
+    If mColorPicker.IsInitialized = False Then
+        mColorPicker.Initialize(Me, "mColorPicker")
     End If
-    setText(timeStr)
+    mColorPicker.setTitleText(msColorPickerTitleText)
+    mColorPicker.setShowHeader(mbColorPickerShowHeader)
+    mColorPicker.setShowActions(mbColorPickerShowActions)
+    mColorPicker.setWheelThickness(miColorPickerWheelThickness)
+    mColorPicker.setHandleSize(miColorPickerHandleSize)
+    mColorPicker.setShowColorIndicator(mbColorPickerShowColorIndicator)
+    mColorPicker.setBackgroundColor(mcPickerBackgroundColor)
+    mColorPicker.setOkText(msPickerOkText)
+    mColorPicker.setCancelText(msPickerCancelText)
+    mColorPicker.setOkVariant(msPickerOkVariant)
+    mColorPicker.setCancelVariant(msPickerCancelVariant)
+    mColorPicker.setButtonsSize(msPickerButtonsSize)
+    mColorPicker.setActionsJustify(msPickerActionsJustify)
+    Dim iColor As Int = 0
+    If msText.Trim.Length > 0 Then
+        iColor = HexToColor(msText)
+    End If
+    If iColor = 0 And mAppendIconColor <> 0 Then iColor = mAppendIconColor
+    If iColor = 0 Then iColor = xui.Color_Black
+    Dim vAnchor As B4XView = mBase
+    If pnlSurface.IsInitialized Then vAnchor = pnlSurface
+    mColorPicker.Open(vAnchor, iColor)
+End Sub
+
+Private Sub mColorPicker_ColorSelected (iColor As Int, sHex As String)
+    setAppendIconColor(iColor)
+    If xui.SubExists(mCallBack, mEventName & "_ColorSelected", 2) Then
+        CallSub3(mCallBack, mEventName & "_ColorSelected", iColor, sHex)
+    End If
+End Sub
+
+Private Sub ParseTimeParts(sValue As String) As Map
+    Dim mRes As Map = CreateMap("hour": -1, "minute": -1)
+    If sValue = Null Then Return mRes
+    Dim sTrim As String = sValue.Trim
+    If sTrim.Length = 0 Then Return mRes
+    Dim lstFormats As List
+    lstFormats.Initialize
+    If msTimeFormat.Trim.Length > 0 Then lstFormats.Add(msTimeFormat)
+    lstFormats.Add("HH:mm")
+    lstFormats.Add("H:mm")
+    lstFormats.Add("hh:mm a")
+    lstFormats.Add("h:mm a")
+    lstFormats.Add("hh:mm aa")
+    Dim sOldFmt As String = DateTime.TimeFormat
+    For Each sFmt As String In lstFormats
+        Try
+            DateTime.TimeFormat = sFmt
+            Dim lTick As Long = DateTime.TimeParse(sTrim)
+            If lTick > 0 Then
+                mRes.Put("hour", DateTime.GetHour(lTick))
+                mRes.Put("minute", DateTime.GetMinute(lTick))
+                Exit
+            End If
+        Catch
+            If B4XDaisyApp.DebugLogs Then Log("B4XDaisyInput.ParseTimeParts: " & LastException.Message)
+        End Try
+    Next
+    DateTime.TimeFormat = sOldFmt
+    Return mRes
+End Sub
+
+Private Sub mTimePicker_TimeSelected (iHour As Int, iMinute As Int)
+    Dim sTimeText As String = FormatTimeText(iHour, iMinute)
+    If msInputType = "datetime" And mDateTimeDateTick > 0 Then
+        Dim lDateTick As Long = mDateTimeDateTick
+        mDateTimeDateTick = 0
+        Dim sCombined As String = FormatDateText(lDateTick) & " " & sTimeText
+        Dim lCombinedTick As Long = lDateTick + iHour * DateTime.TicksPerHour + iMinute * DateTime.TicksPerMinute
+        setText(sCombined)
+        If xui.SubExists(mCallBack, mEventName & "_DateTimeSelected", 2) Then
+            CallSub3(mCallBack, mEventName & "_DateTimeSelected", lCombinedTick, sCombined)
+        End If
+        Return
+    End If
+    setText(sTimeText)
     If xui.SubExists(mCallBack, mEventName & "_TimeSelected", 2) Then
         CallSub3(mCallBack, mEventName & "_TimeSelected", iHour, iMinute)
     End If
+End Sub
+
+Private Sub FormatTimeText(iHour As Int, iMinute As Int) As String
+    Dim sFmt As String = msTimeFormat.Trim
+    If mbIs24Hours = False And (sFmt = "" Or sFmt = "HH:mm") Then
+        Dim sAmPm As String = IIf(iHour < 12, "AM", "PM")
+        Dim iH12 As Int = iHour Mod 12
+        If iH12 = 0 Then iH12 = 12
+        Return NumberFormat(iH12, 2, 0) & ":" & NumberFormat(iMinute, 2, 0) & " " & sAmPm
+    End If
+    If sFmt.Length > 0 Then
+        Dim sOldFmt As String = DateTime.TimeFormat
+        Dim sFormatted As String = ""
+        Try
+            Dim lTick As Long = DateUtils.SetDate(2000, 1, 1) + iHour * DateTime.TicksPerHour + iMinute * DateTime.TicksPerMinute
+            DateTime.TimeFormat = sFmt
+            sFormatted = DateTime.Time(lTick)
+        Catch
+            If B4XDaisyApp.DebugLogs Then Log("B4XDaisyInput.FormatTimeText: " & LastException.Message)
+            sFormatted = ""
+        End Try
+        DateTime.TimeFormat = sOldFmt
+        If sFormatted.Length > 0 Then Return sFormatted
+    End If
+    If mbIs24Hours Then
+        Return NumberFormat(iHour, 2, 0) & ":" & NumberFormat(iMinute, 2, 0)
+    End If
+    Dim sPeriod As String = IIf(iHour < 12, "AM", "PM")
+    Dim iHour12 As Int = iHour Mod 12
+    If iHour12 = 0 Then iHour12 = 12
+    Return NumberFormat(iHour12, 2, 0) & ":" & NumberFormat(iMinute, 2, 0) & " " & sPeriod
 End Sub

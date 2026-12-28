@@ -26,7 +26,10 @@ Sub Class_Globals
 	' Modal Dialog
 	Private modalCW As B4XDaisyModal
 
-	' Example 5: Color Input & Sheet Modal
+	' Example 5: Color Input (Built-in Picker)
+	Private inpColorNative As B4XDaisyInput
+
+	' Example 6: Color Input & Sheet Modal
 	Private inpColor As B4XDaisyInput
 	Private sheetCW As B4XDaisySheetModal
 	Private nbSheet As B4XDaisyNavbar
@@ -124,17 +127,35 @@ Private Sub RenderExamples(Width As Int, Height As Int)
 	y = y + 50dip + gap
 
 	' -------------------------------------------------------------
-	' Example 5: Color Input with Sheet Modal
+	' Example 5: Color Input (Built-in Color Picker)
 	' -------------------------------------------------------------
-	y = pageScroll.AddSectionTitle("5. Color Input with Sheet Modal", y, False)
-    
+	y = pageScroll.AddSectionTitle("5. Color Input (Built-in Color Picker)", y, False)
+
+	inpColorNative.Initialize(Me, "inpColorNative")
+	inpColorNative.InputType = "color"
+	inpColorNative.LabelAbove = "Color"
+	inpColorNative.Text = "#2563eb"
+	inpColorNative.Placeholder = "#000000"
+	inpColorNative.HintText = "Tap the input or palette icon for the built-in color picker"
+	inpColorNative.AddToParent(pnlHost, padding, y, maxW, 56dip)
+
+	y = y + 70dip + gap
+
+	' -------------------------------------------------------------
+	' Example 6: Color Input with Sheet Modal (Color Wheel)
+	' -------------------------------------------------------------
+	y = pageScroll.AddSectionTitle("6. Color Input with Sheet Modal (Color Wheel)", y, False)
+
 	inpColor.Initialize(Me, "inpColor")
-	inpColor.InputType = "color"
-	inpColor.LabelAbove = "Color"
+	inpColor.InputType = "text"
+	inpColor.ReadOnly = True
+	inpColor.IconRight = "palette-solid-full.svg"
+	inpColor.LabelAbove = "Color (sheet color wheel)"
+	inpColor.HintText = "Tap the input or palette icon to open the color wheel sheet"
 	' Default color is black until the user picks a color via the sheet.
 	inpColor.Text = "#000000"
 	inpColor.AddToParent(pnlHost, padding, y, maxW, 56dip)
-    
+
 	y = y + 70dip + gap
 
 	' Trigger calculation of the scrolling inner heights
@@ -185,7 +206,6 @@ Private Sub BuildModals(Width As Int, Height As Int)
     
 	cwInSheet.Initialize(Me, "cwInSheet")
 	cwInSheet.AddToParent(sheetCW.getContentView, (w - 200dip) / 2, 4dip, 200dip, 232dip)
-	cwInSheet.setCenterOnParent(True)
 End Sub
 #End Region
 
@@ -245,7 +265,12 @@ Private Sub btnApplyColor_Click(Tag As Object)
 	B4XPages.MainPage.ShowToastSuccess("Applied color to button background", False)
 End Sub
 
-' Event 5: Color Input & Sheet Modal
+' Event 5: Built-in Color Picker
+Private Sub inpColorNative_ColorSelected(Color As Int, Hex As String)
+	B4XPages.MainPage.ShowToastSuccess("Color selected: " & Hex, False)
+End Sub
+
+' Event 6: Color Input & Sheet Modal
 Private Sub inpColor_Click(Tag As Object)
 	OpenColorPickerSheet
 End Sub

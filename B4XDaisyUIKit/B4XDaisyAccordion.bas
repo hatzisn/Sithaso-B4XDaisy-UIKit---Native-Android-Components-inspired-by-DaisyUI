@@ -1,4 +1,4 @@
-B4A=true
+﻿B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -126,7 +126,7 @@ Public Sub Refresh
     Next
     
     Dim availW As Double = mBase.Width
-    If mBase.Parent.IsInitialized And mBase.Parent.Width > 0 Then
+    If availW <= 0 And mBase.Parent.IsInitialized And mBase.Parent.Width > 0 Then
         availW = mBase.Parent.Width
     End If
     Base_Resize(availW, mBase.Height)
@@ -414,16 +414,21 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
         Dim prevH As Int = mBase.Height
         mBase.Height = currentY
         mBase.SetLayoutAnimated(0, mBase.Left, mBase.Top, targetW, currentY)
+        Dim bResizedColumnHolder As Boolean = False
         If mBase.Parent.IsInitialized Then
             If (mBase.Parent.Tag Is B4XDaisyAccordion) = False Then
-                mBase.Parent.Height = currentY
                 #If B4A
                 Try
                     Dim joP As JavaObject = mBase.Parent
                     Dim joLP As JavaObject = joP.RunMethod("getLayoutParams", Null)
                     If joLP.IsInitialized Then
-                        joLP.SetField("height", currentY)
-                        joP.RunMethod("requestLayout", Null)
+                        Dim sLpType As String = GetType(joLP)
+                        If sLpType.Contains("LinearLayout$LayoutParams") And mBase.Parent.NumberOfViews = 1 Then
+                            mBase.Parent.Height = currentY
+                            joLP.SetField("height", currentY)
+                            joP.RunMethod("requestLayout", Null)
+                            bResizedColumnHolder = True
+                        End If
                     End If
                 Catch
                     If B4XDaisyApp.DebugLogs Then Log("B4XDaisyAccordion.Base_Resize: " & LastException.Message)
@@ -431,7 +436,9 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
                 #End If
             End If
         End If
-        B4XDaisyVariants.ShiftSiblingsBelow(mBase, currentY - prevH, 200)
+        If bResizedColumnHolder = False Then
+            B4XDaisyVariants.ShiftSiblingsBelow(mBase, currentY - prevH, 200)
+        End If
     End If
     inResize = False
 End Sub

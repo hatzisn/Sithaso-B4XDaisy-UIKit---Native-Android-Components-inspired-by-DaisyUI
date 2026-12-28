@@ -95,6 +95,7 @@ Sub Class_Globals
 	Private LastWidth As Float
 	Private mLastTime As Long = 0				' Timestamp (ms) of the previous touch sample - used to compute true px/ms velocity
 	Private mPointsCount As Int = 0
+	Private msPendingDataURL As String = ""
 	Private mIsDrawing As Boolean = False
 	Private inResize As Boolean = False
 End Sub
@@ -222,7 +223,8 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
 		cvs.Initialize(pnlSurface)
 		CanvasReady = True
 		ApplyPaintStyle
-		Clear
+		ResetCanvas
+		If sw > 2dip And sh > 2dip Then FlushPendingDataURL
 	Else
 		' ponytail: only resize+clear when dimensions actually changed.
 		' Same-size refreshes (Save, Validate, theme) must not wipe the ink.
@@ -230,7 +232,8 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
 		If sw <> cvs.TargetRect.Width Or sh <> cvs.TargetRect.Height Then
 			cvs.Resize(sw, sh)
 			ApplyPaintStyle
-			Clear
+			ResetCanvas
+			If sw > 2dip And sh > 2dip Then FlushPendingDataURL
 		End If
 	End If
 	inResize = False
@@ -515,7 +518,11 @@ End Sub
 ''' Clears the signature pad and resets the background.
 ''' </summary>
 Public Sub Clear
-	If CanvasReady = False Then Return
+	msPendingDataURL = ""
+	ResetCanvas
+End Sub
+
+Private Sub ClearCanvasSurface
 	cvs.ClearRect(cvs.TargetRect)
 	Dim clearColor As Int = IIf(mcBackgroundColor <> 0, mcBackgroundColor, xui.Color_Transparent)
 	If clearColor <> xui.Color_Transparent Then
@@ -529,17 +536,29 @@ Public Sub Clear
 			cvs.DrawRect(cvs.TargetRect, clearColor, True, 0)
 		End If
 	End If
+End Sub
+
+Private Sub ResetCanvas
+	If CanvasReady = False Then Return
+	ClearCanvasSurface
 	mPointsCount = 0
 	' Redraw the empty-pad hint watermark now the strokes are gone.
 	DrawHint
 	cvs.Invalidate
 End Sub
 
+Private Sub FlushPendingDataURL
+	If msPendingDataURL.Length = 0 Or CanvasReady = False Then Return
+	Dim sQueued As String = msPendingDataURL
+	msPendingDataURL = ""
+	SetBase64(sQueued)
+End Sub
+
 ''' <summary>
 ''' Returns true if the signature pad is empty.
 ''' </summary>
 Public Sub IsEmpty As Boolean
-	Return mPointsCount = 0
+	Return mPointsCount = 0 And msPendingDataURL.Length = 0
 End Sub
 
 ''' <summary>
@@ -775,12 +794,13 @@ End Sub
 ''' </summary>
 Public Sub SetBitmap(bmpBmp As B4XBitmap)
 	If CanvasReady = False Or bmpBmp.IsInitialized = False Then Return
-	Dim r As B4XRect
-	r.Initialize(0, 0, mBase.Width, mBase.Height)
-	cvs.DrawBitmap(bmpBmp, r)
+	msPendingDataURL = ""
+	ClearCanvasSurface
+	mPointsCount = 0
+	cvs.DrawBitmap(bmpBmp, cvs.TargetRect)
 	cvs.Invalidate
-	' Increment point count so IsEmpty correctly returns False
-	mPointsCount = mPointsCount + 1
+	' Mark non-empty so IsEmpty and GetBase64 treat the loaded image as content.
+	mPointsCount = 1
 End Sub
 
 ''' <summary>
@@ -820,8 +840,8 @@ Public Sub SetBase64(sBase64String As String)
 	If IsBase64(sBase64String) = False Then Return
     
 	Dim cleanBase64 As String = sBase64String.Trim
-	If cleanBase64.StartsWith("data:") And cleanBase64.Contains(";base64,") Then
-		Dim idx As Int = cleanBase64.IndexOf(";base64,")
+	If cleanBase64.ToLowerCase.StartsWith("data:") And cleanBase64.ToLowerCase.Contains(";base64,") Then
+		Dim idx As Int = cleanBase64.ToLowerCase.IndexOf(";base64,")
 		If idx > -1 Then
 			cleanBase64 = cleanBase64.SubString(idx + 8)
 		End If
@@ -862,14 +882,50 @@ Public Sub SetBase64(sBase64String As String)
 	End If
 End Sub
 
+Private Sub ResolveMimeTypeForFormat As String
+	Dim sFmt As String = msBitMapFormat.ToLowerCase.Trim
+	If sFmt = "jpeg" Or sFmt = "jpg" Then Return "image/jpeg"
+	If sFmt = "bmp" Then Return "image/bmp"
+	If sFmt = "webp" Then Return "image/webp"
+	Return "image/png"
+End Sub
+
+' Returns the signature as a base64 Data URL using the configured BitMapFormat.
+Public Sub getDataURL As String
+	If msPendingDataURL.Length > 0 Then
+		If msPendingDataURL.ToLowerCase.StartsWith("data:") Then Return msPendingDataURL
+		Return "data:" & ResolveMimeTypeForFormat & ";base64," & msPendingDataURL
+	End If
+	Dim sB64 As String = GetBase64
+	If sB64.Length = 0 Then Return ""
+	Return "data:" & ResolveMimeTypeForFormat & ";base64," & sB64
+End Sub
+
+' Decodes a Data URL (or raw base64 string), queueing before canvas mount/resize.
+Public Sub setDataURL(sValue As String)
+	If sValue = Null Or sValue.Trim.Length = 0 Then
+		Clear
+		Return
+	End If
+	Dim sTrim As String = sValue.Trim
+	If IsBase64(sTrim) = False Then Return
+	If CanvasReady = False Or pnlSurface.IsInitialized = False Or pnlSurface.Width <= 2dip Or pnlSurface.Height <= 2dip Then
+		msPendingDataURL = sTrim
+		Return
+	End If
+	msPendingDataURL = ""
+	SetBase64(sTrim)
+End Sub
+
 ''' <summary>
 ''' Validates if a string is a valid Base64 string.
 ''' </summary>
 Public Sub IsBase64(sValue As String) As Boolean
+	If sValue = Null Then Return False
 	Dim s As String = sValue.Trim
 	If s = "" Then Return False
-	If s.StartsWith("data:") And s.Contains(";base64,") Then
-		Dim idx As Int = s.IndexOf(";base64,")
+	If s.ToLowerCase.StartsWith("data:") And s.ToLowerCase.Contains(";base64,") Then
+		Dim idx As Int = s.ToLowerCase.IndexOf(";base64,")
 		If idx > -1 Then
 			s = s.SubString(idx + 8)
 		End If

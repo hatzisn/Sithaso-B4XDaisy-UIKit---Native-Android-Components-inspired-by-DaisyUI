@@ -577,7 +577,27 @@ End Sub
 Public Sub Refresh
 	If mBase.IsInitialized = False Then Return
 	Dim radius As Int = B4XDaisyVariants.ResolveRoundedDip(msRounded, 16dip)
+	#If B4A
+	Try
+		Dim joGD As JavaObject
+		joGD.InitializeNewInstance("android.graphics.drawable.GradientDrawable", Null)
+		joGD.RunMethod("setShape", Array(0))
+		joGD.RunMethod("setColor", Array(mcBackgroundColor))
+		Dim fR As Float = radius
+		Dim fRadii() As Float = Array As Float(fR, fR, fR, fR, 0, 0, 0, 0)
+		joGD.RunMethod("setCornerRadii", Array(fRadii))
+		If miBorderWidth > 0 Then
+			joGD.RunMethod("setStroke", Array(miBorderWidth, mcBorderColor))
+		End If
+		Dim joBox As JavaObject = mContentBox
+		joBox.RunMethod("setBackground", Array(joGD))
+	Catch
+		If B4XDaisyApp.DebugLogs Then Log("B4XDaisySheetModal.Refresh: " & LastException.Message)
+		mContentBox.SetColorAndBorder(mcBackgroundColor, miBorderWidth, mcBorderColor, radius)
+	End Try
+	#Else
 	mContentBox.SetColorAndBorder(mcBackgroundColor, miBorderWidth, mcBorderColor, radius)
+	#End If
 	B4XDaisyVariants.ApplyElevation(mContentBox, "2xl")
 
 	If mScrollPanel.IsInitialized Then

@@ -1,4 +1,4 @@
-B4A=true
+﻿B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -455,21 +455,21 @@ Private Sub ZSortIndices As Int()
 	Return idx
 End Sub
 
-Private Sub ProjectX(t As TagPoint) As Float
-	Dim denom As Float = mRadius - t.z
+Private Sub ProjectX(tagPt As TagPoint) As Float
+	Dim denom As Float = mRadius - tagPt.z
 	If denom <= 0 Then denom = 0.0001
-	Return (mProjDist * t.x) / denom + mCx
+	Return (mProjDist * tagPt.x) / denom + mCx
 End Sub
 
-Private Sub ProjectY(t As TagPoint) As Float
-	Dim denom As Float = mRadius - t.z
+Private Sub ProjectY(tagPt As TagPoint) As Float
+	Dim denom As Float = mRadius - tagPt.z
 	If denom <= 0 Then denom = 0.0001
-	Return (mProjDist * t.y) / denom + mCy
+	Return (mProjDist * tagPt.y) / denom + mCy
 End Sub
 
-Private Sub DepthAlpha(t As TagPoint) As Int
+Private Sub DepthAlpha(tagPt As TagPoint) As Int
 	If mEasing = "none" Then Return 255
-	Dim t01 As Float = (t.z + 1) / 2
+	Dim t01 As Float = (tagPt.z + 1) / 2
 	Dim e As Float = Ease(mEasing, t01)
 	If e <> e Then Return 30
 	Return Max(30, Min(255, Round(30 + 225 * e)))

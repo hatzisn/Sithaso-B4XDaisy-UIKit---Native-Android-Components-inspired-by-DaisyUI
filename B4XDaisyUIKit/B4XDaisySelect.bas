@@ -1,4 +1,4 @@
-﻿B4A=true
+B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -249,11 +249,7 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
     ' -- Measure optional hint / error text below --
     Dim displayedHint As String = msHintText
     If msErrorText.Length > 0 Then displayedHint = msErrorText
-    Dim rawHintH As Int = 0
-    If displayedHint.Length > 0 Then
-        Dim hintTxtSize As Float = B4XDaisyVariants.ResolveTextSizeDip("text-xs")
-        rawHintH = B4XDaisyVariants.MeasureTextHeightSafe(displayedHint, hintTxtSize, Typeface.DEFAULT, w - 4dip, 4dip)
-    End If
+    Dim rawHintH As Int = ResolveReservedHintHeight(w)
 
     ' -- Total height and mBase resize --
     Dim totalH As Int = labelAboveH + triggerH
@@ -304,9 +300,10 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
     lblValue.SetLayoutAnimated(0, lbLeft, lbTop, lbW, lbH)
 
     ' -- Hint / error text below --
-    If rawHintH > 0 Then
+    If displayedHint.Length > 0 Then
         pnlHintText.Visible = True
         Dim hintTxtSize As Float = B4XDaisyVariants.ResolveTextSizeDip("text-xs")
+        Dim iDispHintH As Int = B4XDaisyVariants.MeasureTextHeightSafe(displayedHint, hintTxtSize, Typeface.DEFAULT, w - 4dip, 4dip)
         lblHintText.Text = displayedHint
         lblHintText.TextSize = hintTxtSize
         Dim baseContent As Int = B4XDaisyVariants.GetTokenColor("--color-base-content", 0xFF333333)
@@ -314,8 +311,8 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
         If msErrorText.Length > 0 Then hintColor = B4XDaisyVariants.GetTokenColor("--color-error", 0xFFEF4444)
         lblHintText.TextColor = hintColor
         Dim hintY As Int = surfaceY + triggerH + gap
-        pnlHintText.SetLayoutAnimated(0, 0, hintY, w, rawHintH)
-        lblHintText.SetLayoutAnimated(0, 0, 0, w, rawHintH)
+        pnlHintText.SetLayoutAnimated(0, 0, hintY, w, iDispHintH)
+        lblHintText.SetLayoutAnimated(0, 0, 0, w, iDispHintH)
     Else
         pnlHintText.Visible = False
         pnlHintText.SetLayoutAnimated(0, 0, 0, 0, 0)
@@ -1473,15 +1470,26 @@ Public Sub GetComputedHeight As Int
     End If
     Dim displayedHint As String = msHintText
     If msErrorText.Length > 0 Then displayedHint = msErrorText
-    Dim rawHintH As Int = 0
-    If displayedHint.Length > 0 Then
-        Dim hintTxtSize As Float = B4XDaisyVariants.ResolveTextSizeDip("text-xs")
-        rawHintH = B4XDaisyVariants.MeasureTextHeightSafe(displayedHint, hintTxtSize, Typeface.DEFAULT, w - 4dip, 4dip)
-    End If
+    Dim rawHintH As Int = ResolveReservedHintHeight(w)
     Dim totalH As Int = labelAboveH + triggerH
     If rawHintH > 0 Then totalH = totalH + gap + rawHintH
     If mBase.IsInitialized And mBase.Height > 0 Then Return mBase.Height
     Return totalH
+End Sub
+
+Private Sub ResolveReservedHintHeight(iWidth As Int) As Int
+    Dim fHintSize As Float = B4XDaisyVariants.ResolveTextSizeDip("text-xs")
+    Dim iMaxH As Int = 0
+    Dim sCandidates() As String = Array As String(msHintText, msErrorText)
+    For Each sCandidate As String In sCandidates
+        If sCandidate <> Null And sCandidate.Length > 0 Then
+            iMaxH = Max(iMaxH, B4XDaisyVariants.MeasureTextHeightSafe(sCandidate, fHintSize, Typeface.DEFAULT, iWidth - 4dip, 4dip))
+        End If
+    Next
+    If mbRequired And iMaxH = 0 Then
+        iMaxH = B4XDaisyVariants.MeasureTextHeightSafe("This field is required", fHintSize, Typeface.DEFAULT, iWidth - 4dip, 4dip)
+    End If
+    Return iMaxH
 End Sub
 #End Region
 

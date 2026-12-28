@@ -1,4 +1,4 @@
-B4A=true
+﻿B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -337,11 +337,21 @@ Public Sub DrawComponent
 				dsText = NumberFormat(cvsTextVal / 1000, 1, 1)
 			End If
 		End If
-		lblText.Text = $"${mPrefix}${dsText}${mSuffix}"$
-		
-		' Dynamic font sizing
-		Dim fontSizeSp As Float = Max(11, Round(contentAreaSize * 0.32))
-		lblText.Font = xui.CreateDefaultFont(fontSizeSp)
+		Dim sCenterText As String = $"${mPrefix}${dsText}${mSuffix}"$
+		lblText.Text = sCenterText
+
+		' Auto-fit center font size in dip/sp against inner ring diameter
+		Dim fInnerDip As Float = Max(1, contentAreaSize / 1dip)
+		Dim fMaxFitW As Float = Max(1dip, contentAreaSize * 0.78)
+		Dim fontSizeSp As Float = Max(8, Round(fInnerDip * 0.34))
+		Dim fntFit As B4XFont = xui.CreateDefaultFont(fontSizeSp)
+		Do While fontSizeSp > 8
+			Dim rcFit As B4XRect = cvs.MeasureText(sCenterText, fntFit)
+			If rcFit.Width <= fMaxFitW And rcFit.Height <= fMaxFitW Then Exit
+			fontSizeSp = fontSizeSp - 1
+			fntFit = xui.CreateDefaultFont(fontSizeSp)
+		Loop
+		lblText.Font = fntFit
 	Else If mDisplayType = "svg" Then
 		lblText.Visible = False
 		If mSvgAsset.Trim.Length > 0 Then

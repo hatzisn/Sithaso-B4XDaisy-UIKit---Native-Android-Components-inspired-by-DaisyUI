@@ -1,4 +1,4 @@
-B4A=true
+﻿B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -594,17 +594,17 @@ Private Sub UnmountedRemote(oChild As Object) As Boolean
 End Sub
 
 ' Stash kinds: 0=Add, 1=AddWithWeight, 2=AddWithDimensions, 3=AddWithMargins.
-Private Sub StashPending(iKind As Int, oChild As Object, a As Float, b As Float, c As Float, d As Float)
+Private Sub StashPending(iKind As Int, oChild As Object, fA As Float, fB As Float, fC As Float, fD As Float)
     Try
         EnsureLists
         Dim m As Map
         m.Initialize
         m.Put("o", oChild)
         m.Put("k", iKind)
-        m.Put("a", a)
-        m.Put("b", b)
-        m.Put("c", c)
-        m.Put("d", d)
+        m.Put("a", fA)
+        m.Put("b", fB)
+        m.Put("c", fC)
+        m.Put("d", fD)
         lstPending.Add(m)
     Catch
         If B4XDaisyApp.DebugLogs Then Log("B4XDaisyRow.StashPending: " & LastException.Message)

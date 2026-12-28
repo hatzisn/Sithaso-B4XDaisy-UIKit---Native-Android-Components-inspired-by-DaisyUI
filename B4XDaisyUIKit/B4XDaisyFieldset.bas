@@ -1,4 +1,4 @@
-B4A=true
+﻿B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -19,6 +19,7 @@ Version=13.4
 #DesignerProperty: Key: BorderColor, DisplayName: Border Color, FieldType: Color, DefaultValue: 0x00000000, Description: Border color override (0 = default border-base-300)
 #DesignerProperty: Key: BorderSize, DisplayName: Border Size, FieldType: Int, DefaultValue: 1, Description: Border width in dip
 #DesignerProperty: Key: InputBorder, DisplayName: Input Border, FieldType: Boolean, DefaultValue: False, Description: When True, apply B4XDaisyInput border color and width to the fieldset
+#DesignerProperty: Key: EmphasizeBorder, DisplayName: Emphasize Border, FieldType: Boolean, DefaultValue: False, Description: When True, use a lighter version of the input border color to emphasize the fieldset border
 #DesignerProperty: Key: LabelAbove, DisplayName: Label Above, FieldType: Boolean, DefaultValue: False, Description: If True, the legend text is displayed as a label above the border box
 #DesignerProperty: Key: Required, DisplayName: Required, FieldType: Boolean, DefaultValue: False, Description: Adds a red star * to the Legend/Label when LabelAbove = True
 
@@ -46,6 +47,7 @@ Sub Class_Globals
     Private mcBorderColor As Int = 0
     Private miBorderSize As Int = 1dip
     Private mbInputBorder As Boolean = False
+    Private mbEmphasizeBorder As Boolean = False
     Private mbLabelAbove As Boolean = False
     Private mbRequired As Boolean = False
 
@@ -148,6 +150,7 @@ Public Sub ApplyDesignerProps(mProps As Map)
     mcBorderColor = B4XDaisyVariants.GetPropColor(mProps, "BorderColor", mcBorderColor)
     miBorderSize = B4XDaisyVariants.GetPropInt(mProps, "BorderSize", 1) * 1dip
     mbInputBorder = B4XDaisyVariants.GetPropBool(mProps, "InputBorder", False)
+    mbEmphasizeBorder = B4XDaisyVariants.GetPropBool(mProps, "EmphasizeBorder", False)
     mbLabelAbove = B4XDaisyVariants.GetPropBool(mProps, "LabelAbove", False)
     mbRequired = B4XDaisyVariants.GetPropBool(mProps, "Required", False)
 End Sub
@@ -171,6 +174,7 @@ Private Sub BuildRuntimeProps(iWidth As Int, iHeight As Int) As Map
 	props.Put("BorderColor", mcBorderColor)
 	props.Put("BorderSize", miBorderSize / 1dip)
 	props.Put("InputBorder", mbInputBorder)
+	props.Put("EmphasizeBorder", mbEmphasizeBorder)
 	props.Put("LabelAbove", mbLabelAbove)
 	props.Put("Required", mbRequired)
 	Return props
@@ -245,8 +249,9 @@ Private Sub ResolveFieldsetBackground As Int
 End Sub
 
 Private Sub ResolveFieldsetBorderColor As Int
-    If mbInputBorder Then Return ResolveInputBorderColor
     If mcBorderColor <> 0 Then Return mcBorderColor
+    If mbInputBorder Then Return ResolveInputBorderColor
+    If mbEmphasizeBorder Then Return ResolveEmphasizedBorderColor
     Dim baseBorder As Int = B4XDaisyVariants.GetTokenColor("--color-base-300", xui.Color_RGB(224, 224, 228))
     If msVariant <> "none" Then
         Dim accentBorder As Int = B4XDaisyVariants.ResolveBackgroundColorVariant(msVariant, baseBorder)
@@ -273,6 +278,11 @@ Private Sub ResolveInputBorderColor As Int
         Case "error": Return B4XDaisyVariants.GetTokenColor("--color-error", defaultColor)
         Case Else: Return defaultColor
     End Select
+End Sub
+
+Private Sub ResolveEmphasizedBorderColor As Int
+    Dim iBase100 As Int = B4XDaisyVariants.GetTokenColor("--color-base-100", xui.Color_White)
+    Return B4XDaisyVariants.Blend(ResolveInputBorderColor, iBase100, 0.45)
 End Sub
 
 Private Sub ResolveInputBorderSize As Int
@@ -751,6 +761,16 @@ End Sub
 
 Public Sub getInputBorder As Boolean
     Return mbInputBorder
+End Sub
+
+Public Sub setEmphasizeBorder(bValue As Boolean)
+    mbEmphasizeBorder = bValue
+    If mBase.IsInitialized = False Then Return
+    Refresh
+End Sub
+
+Public Sub getEmphasizeBorder As Boolean
+    Return mbEmphasizeBorder
 End Sub
 
 Public Sub setLabelAbove(bValue As Boolean)

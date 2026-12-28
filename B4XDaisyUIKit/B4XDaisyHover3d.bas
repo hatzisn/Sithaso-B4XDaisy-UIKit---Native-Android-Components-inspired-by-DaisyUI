@@ -1095,6 +1095,7 @@ End Sub
 
 Private Sub zone_Touch(iAction As Int, fX As Float, fY As Float)
     If mbEnabled = False Then Return
+    B4XDaisyVariants.RequestDisallowParentIntercept(mBase, iAction)
 
     Dim zone As B4XView = Sender
     Dim info As Map = zone.Tag

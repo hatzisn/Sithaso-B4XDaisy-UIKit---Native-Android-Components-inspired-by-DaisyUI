@@ -1,4 +1,4 @@
-﻿B4A=true
+B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -17,6 +17,7 @@ Version=13.4
 #Event: Cancelled ()
 #Event: FocusChanged (HasFocus As Boolean)
 #Event: AppendClick
+#Event: Error (Message As String)
 #End Region
 
 #Region Designer Properties
@@ -105,11 +106,13 @@ Sub Class_Globals
     Private msFileBase64 As String = ""
     Private msMimeType As String = ""
     Private miMaxSize As Int = 0
+    Private mlMaxSizeBytes As Long = 0
     Private mFileBytes() As Byte
     Private msSelectedDir As String = ""
     Private msSelectedFileName As String = ""
     #If B4A
     Private cc As ContentChooser
+    Private mIonFile As Object
     #End If
 
 
@@ -413,6 +416,108 @@ Public Sub getFileBase64 As String
     Return msFileBase64
 End Sub
 
+Public Sub getDataURL As String
+    If msFileBase64.Trim.Length = 0 Then Return ""
+    If msFileBase64.ToLowerCase.Trim.StartsWith("data:") Then Return msFileBase64.Trim
+    Dim sMime As String = msMimeType.ToLowerCase.Trim
+    If sMime.Length = 0 Then sMime = InferMimeFromFileName(msFileName)
+    Return "data:" & sMime & ";base64," & msFileBase64
+End Sub
+
+Public Sub setDataURL(sValue As String)
+    Dim emptyBytes() As Byte
+    If sValue = Null Or sValue.Trim.Length = 0 Then
+        msFileBase64 = ""
+        msMimeType = ""
+        mlFileSize = 0
+        mFileBytes = emptyBytes
+        Return
+    End If
+    Dim sVal As String = sValue.Trim
+    Dim sMimePart As String = ""
+    Dim sB64Part As String = sVal
+    If sVal.ToLowerCase.StartsWith("data:") Then
+        Dim iB64Idx As Int = sVal.ToLowerCase.IndexOf(";base64,")
+        If iB64Idx >= 5 Then
+            sMimePart = sVal.SubString2(5, iB64Idx).ToLowerCase.Trim
+            sB64Part = sVal.SubString(iB64Idx + 8).Trim
+        Else
+            Dim iCommaIdx As Int = sVal.IndexOf(",")
+            If iCommaIdx >= 5 Then
+                sMimePart = sVal.SubString2(5, iCommaIdx).ToLowerCase.Trim
+                sB64Part = sVal.SubString(iCommaIdx + 1).Trim
+            End If
+        End If
+    End If
+    If sMimePart.Length > 0 Then
+        msMimeType = sMimePart
+    Else If msMimeType.Trim.Length = 0 Then
+        msMimeType = "application/octet-stream"
+    End If
+    msFileBase64 = sB64Part
+    Try
+        Dim su As StringUtils
+        mFileBytes = su.DecodeBase64(sB64Part)
+        mlFileSize = mFileBytes.Length
+    Catch
+        If B4XDaisyApp.DebugLogs Then Log("B4XDaisyFileInput.setDataURL: " & LastException.Message)
+        mFileBytes = emptyBytes
+        mlFileSize = 0
+    End Try
+End Sub
+
+Private Sub InferMimeFromFileName(sName As String) As String
+    Dim sExt As String = ExtractExtension(sName)
+    Select Case sExt
+        Case ".pdf"
+            Return "application/pdf"
+        Case ".txt", ".log", ".md"
+            Return "text/plain"
+        Case ".csv"
+            Return "text/csv"
+        Case ".json"
+            Return "application/json"
+        Case ".xml"
+            Return "application/xml"
+        Case ".zip"
+            Return "application/zip"
+        Case ".png"
+            Return "image/png"
+        Case ".jpg", ".jpeg"
+            Return "image/jpeg"
+        Case ".gif"
+            Return "image/gif"
+        Case ".webp"
+            Return "image/webp"
+        Case ".bmp"
+            Return "image/bmp"
+        Case ".svg"
+            Return "image/svg+xml"
+        Case ".mp3"
+            Return "audio/mpeg"
+        Case ".wav"
+            Return "audio/wav"
+        Case ".m4a"
+            Return "audio/mp4"
+        Case ".ogg"
+            Return "audio/ogg"
+        Case ".mp4"
+            Return "video/mp4"
+        Case ".webm"
+            Return "video/webm"
+        Case ".doc"
+            Return "application/msword"
+        Case ".docx"
+            Return "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        Case ".xls"
+            Return "application/vnd.ms-excel"
+        Case ".xlsx"
+            Return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        Case Else
+            Return "application/octet-stream"
+    End Select
+End Sub
+
 Public Sub setMimeType(sValue As String)
     If sValue = Null Then sValue = ""
     msMimeType = sValue.ToLowerCase.Trim
@@ -423,18 +528,94 @@ Public Sub getMimeType As String
 End Sub
 
 Public Sub setMaxSize(iValue As Int)
-    miMaxSize = iValue
+    miMaxSize = Max(0, iValue)
+    mlMaxSizeBytes = 0
 End Sub
 
 Public Sub getMaxSize As Int
     Return miMaxSize
 End Sub
 
+Public Sub setMaxSizeBytes(lValue As Long)
+    mlMaxSizeBytes = Max(0, lValue)
+    If mlMaxSizeBytes = 0 Then miMaxSize = 0
+End Sub
+
+Public Sub getMaxSizeBytes As Long
+    Return ResolveMaxBytes
+End Sub
+
+Public Sub SetMaxSizeSpec(oValue As Object)
+    If oValue = Null Then
+        setMaxSize(0)
+        Return
+    End If
+    If IsNumber(oValue) Then
+        Dim dNum As Double = oValue
+        If dNum <= 0 Then
+            setMaxSize(0)
+        Else If dNum = Floor(dNum) Then
+            setMaxSize(Round(dNum))
+        Else
+            setMaxSizeBytes(Round(dNum * 1024 * 1024))
+        End If
+        Return
+    End If
+    Dim sSpec As String = ("" & oValue).ToLowerCase.Trim
+    If sSpec = "" Then
+        setMaxSize(0)
+        Return
+    End If
+    If sSpec.EndsWith("kb") Then
+        Dim sKb As String = sSpec.SubString2(0, sSpec.Length - 2).Trim
+        If IsNumber(sKb) Then
+            Dim dKb As Double = sKb
+            setMaxSizeBytes(Round(Max(0, dKb) * 1024))
+        End If
+        Return
+    End If
+    If sSpec.EndsWith("mb") Then
+        Dim sMb As String = sSpec.SubString2(0, sSpec.Length - 2).Trim
+        If IsNumber(sMb) Then
+            Dim dMb As Double = sMb
+            SetMaxSizeSpec(dMb)
+        End If
+        Return
+    End If
+    If sSpec.EndsWith("b") Then
+        Dim sBytes As String = sSpec.SubString2(0, sSpec.Length - 1).Trim
+        If IsNumber(sBytes) Then
+            Dim dBytes As Double = sBytes
+            setMaxSizeBytes(Round(Max(0, dBytes)))
+        End If
+        Return
+    End If
+    If IsNumber(sSpec) Then
+        Dim dPlain As Double = sSpec
+        SetMaxSizeSpec(dPlain)
+    End If
+End Sub
+
+Private Sub ResolveMaxBytes As Long
+    If mlMaxSizeBytes > 0 Then Return mlMaxSizeBytes
+    If miMaxSize > 0 Then Return miMaxSize.As(Long) * 1024 * 1024
+    Return 0
+End Sub
+
+Private Sub FormatMaxSizeLabel As String
+    Dim lMax As Long = ResolveMaxBytes
+    If lMax <= 0 Then Return ""
+    If miMaxSize > 0 And mlMaxSizeBytes <= 0 Then Return miMaxSize & "MB"
+    If lMax >= 1048576 Then Return NumberFormat2(lMax / 1048576, 1, 2, 0, False) & "MB"
+    If lMax >= 1024 Then Return NumberFormat2(lMax / 1024, 1, 1, 0, False) & "KB"
+    Return lMax & " bytes"
+End Sub
+
 ' Read-only computed property returning true if the file size exceeds MaxSize.
 Public Sub getExceedsSize As Boolean
-    If miMaxSize <= 0 Then Return False
-    Dim maxBytes As Long = miMaxSize.As(Long) * 1024 * 1024
-    Return mlFileSize > maxBytes
+    Dim lMax As Long = ResolveMaxBytes
+    If lMax <= 0 Then Return False
+    Return mlFileSize > lMax
 End Sub
 
 Public Sub getFileInputStream As InputStream
@@ -957,15 +1138,26 @@ Public Sub GetComputedHeight As Int
     ' Hint text below the input (or error text when an error is present).
     Dim displayedHint As String = msHintText
     If msErrorText.Length > 0 Then displayedHint = msErrorText
-    Dim rawHintH As Int = 0
-    If displayedHint.Length > 0 Then
-        Dim hintTxtSize As Float = B4XDaisyVariants.ResolveTextSizeDip("text-xs")
-        rawHintH = B4XDaisyVariants.MeasureTextHeightSafe(displayedHint, hintTxtSize, Typeface.DEFAULT, w - 4dip, 4dip)
-    End If
+    Dim rawHintH As Int = ResolveReservedHintHeight(w)
 
     Dim totalH As Int = labelAboveH + inputH
     If rawHintH > 0 Then totalH = totalH + gap + rawHintH
     Return totalH
+End Sub
+
+Private Sub ResolveReservedHintHeight(iWidth As Int) As Int
+    Dim fHintSize As Float = B4XDaisyVariants.ResolveTextSizeDip("text-xs")
+    Dim iMaxH As Int = 0
+    Dim sCandidates() As String = Array As String(msHintText, msErrorText)
+    For Each sCandidate As String In sCandidates
+        If sCandidate <> Null And sCandidate.Length > 0 Then
+            iMaxH = Max(iMaxH, B4XDaisyVariants.MeasureTextHeightSafe(sCandidate, fHintSize, Typeface.DEFAULT, iWidth - 4dip, 4dip))
+        End If
+    Next
+    If mbRequired And iMaxH = 0 Then
+        iMaxH = B4XDaisyVariants.MeasureTextHeightSafe("This field is required", fHintSize, Typeface.DEFAULT, iWidth - 4dip, 4dip)
+    End If
+    Return iMaxH
 End Sub
 #End Region
 
@@ -994,11 +1186,7 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
     ' Hint text below the input (or error text when an error is present).
     Dim displayedHint As String = msHintText
     If msErrorText.Length > 0 Then displayedHint = msErrorText
-    Dim rawHintH As Int = 0
-    If displayedHint.Length > 0 Then
-        Dim hintTxtSize As Float = B4XDaisyVariants.ResolveTextSizeDip("text-xs")
-        rawHintH = B4XDaisyVariants.MeasureTextHeightSafe(displayedHint, hintTxtSize, Typeface.DEFAULT, w - 4dip, 4dip)
-    End If
+    Dim rawHintH As Int = ResolveReservedHintHeight(w)
 
     Dim totalH As Int = labelAboveH + inputH
     If rawHintH > 0 Then totalH = totalH + gap + rawHintH
@@ -1067,10 +1255,11 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
 
     If displayedHint.Length > 0 Then
         Dim hintTxtSize As Float = B4XDaisyVariants.ResolveTextSizeDip("text-xs")
+        Dim iDispHintH As Int = B4XDaisyVariants.MeasureTextHeightSafe(displayedHint, hintTxtSize, Typeface.DEFAULT, w - 4dip, 4dip)
         Dim hintY As Int = surfaceY + inputH + gap
         pnlHintText.Visible = True
-        pnlHintText.SetLayoutAnimated(0, 0, hintY, w, rawHintH)
-        lblHintText.SetLayoutAnimated(0, 0, 0, w, rawHintH)
+        pnlHintText.SetLayoutAnimated(0, 0, hintY, w, iDispHintH)
+        lblHintText.SetLayoutAnimated(0, 0, 0, w, iDispHintH)
         lblHintText.Text = displayedHint
         lblHintText.TextSize = hintTxtSize
         Dim baseContent As Int = B4XDaisyVariants.GetTokenColor("--color-base-content", xui.Color_RGB(31, 41, 55))
@@ -1372,25 +1561,87 @@ Private Sub ApplyPaddingInternal
     End If
 End Sub
 
+''' <summary>
+''' Programmatically opens the native file chooser dialog.
+''' </summary>
+Public Sub OpenFileChooser
+    #If B4A
+    ChooseFileInternal
+    #End If
+End Sub
+
 #If B4A
 Private Sub ChooseFileInternal
+    Dim lstMimes As List = ResolveAcceptMimeTypes(msAccept)
+    Dim sTitle As String = msPlaceholder
+    If sTitle = "" Then sTitle = "Choose file"
+    If lstMimes.Size > 1 And lstMimes.IndexOf("*/*") < 0 Then
+        Try
+            Dim iIntent As Intent
+            iIntent.Initialize("android.intent.action.GET_CONTENT", "")
+            iIntent.AddCategory("android.intent.category.OPENABLE")
+            iIntent.SetType("*/*")
+            Dim asMimes(lstMimes.Size) As String
+            For i = 0 To lstMimes.Size - 1
+                asMimes(i) = lstMimes.Get(i)
+            Next
+            Dim joIntent As JavaObject = iIntent
+            joIntent.RunMethod("putExtra", Array("android.intent.extra.MIME_TYPES", asMimes))
+            StartFileChooserIntent(iIntent)
+            Return
+        Catch
+            If B4XDaisyApp.DebugLogs Then Log("B4XDaisyFileInput.ChooseFileInternal: " & LastException.Message)
+        End Try
+    End If
     If cc.IsInitialized = False Then
         cc.Initialize("cc")
     End If
-    Dim mimeType As String = msAccept
-    If mimeType = "" Then mimeType = "*/*"
-    Dim title As String = msPlaceholder
-    If title = "" Then title = "Choose file"
-    cc.Show(mimeType, title)
+    Dim sMimeType As String = "*/*"
+    If lstMimes.Size = 1 Then sMimeType = lstMimes.Get(0)
+    cc.Show(sMimeType, sTitle)
+End Sub
+
+Private Sub StartFileChooserIntent(iIntent As Intent)
+    Dim joMe As JavaObject = Me
+    Dim joBa As JavaObject = joMe.RunMethod("getBA", Null)
+    mIonFile = joBa.CreateEvent("anywheresoftware.b4a.IOnActivityResult", "ionFile", Null)
+    joBa.RunMethod("startActivityForResult", Array(mIonFile, iIntent))
+End Sub
+
+Private Sub ionFile_Event(MethodName As String, Args() As Object)
+    Dim bOk As Boolean = False
+    Dim sUri As String = ""
+    If Args <> Null And Args.Length > 0 And Args(0) <> Null And IsNumber(Args(0)) Then
+        Dim iResultCode As Int = Args(0)
+        If iResultCode = -1 And Args.Length > 1 And Args(1) <> Null Then
+            Try
+                Dim resIntent As Intent = Args(1)
+                If resIntent.IsInitialized Then
+                    sUri = resIntent.GetData
+                    If sUri <> "" Then bOk = True
+                End If
+            Catch
+                If B4XDaisyApp.DebugLogs Then Log("B4XDaisyFileInput.ionFile_Event: " & LastException.Message)
+            End Try
+        End If
+    End If
+    If bOk Then
+        ProcessChosenFile(True, "ContentDir", sUri)
+    Else
+        ProcessChosenFile(False, "", "")
+    End If
 End Sub
 
 Private Sub cc_Result (bSuccess As Boolean, sDir As String, sFileName As String)
+    ProcessChosenFile(bSuccess, sDir, sFileName)
+End Sub
+
+Private Sub ProcessChosenFile(bSuccess As Boolean, sDir As String, sFileName As String)
     If bSuccess Then
-        Dim realName As String = sFileName
-        Dim size As Long = 0
-        Dim modified As Long = 0
-        Dim mime As String = ""
-        
+        Dim sRealName As String = sFileName
+        Dim lSize As Long = 0
+        Dim lModified As Long = 0
+        Dim sMime As String = ""
         Try
             Dim resolver As ContentResolver
             resolver.Initialize("")
@@ -1402,51 +1653,86 @@ Private Sub cc_Result (bSuccess As Boolean, sDir As String, sFileName As String)
                 For i = 0 To rs.ColumnCount - 1
                     columns.Add(rs.GetColumnName(i))
                 Next
-                If columns.Contains("_display_name") Then realName = rs.GetString("_display_name")
-                If columns.Contains("_size") Then size = rs.GetLong("_size")
-                If columns.Contains("last_modified") Then modified = rs.GetLong("last_modified")
-                If columns.Contains("mime_type") Then mime = rs.GetString("mime_type")
+                If columns.Contains("_display_name") Then sRealName = rs.GetString("_display_name")
+                If columns.Contains("_size") Then lSize = rs.GetLong("_size")
+                If columns.Contains("last_modified") Then lModified = rs.GetLong("last_modified")
+                If columns.Contains("mime_type") Then sMime = rs.GetString("mime_type")
             End If
             rs.Close
         Catch
-            If B4XDaisyApp.DebugLogs Then Log("B4XDaisyFileInput.cc_Result: " & LastException.Message)
-            If B4XDaisyApp.DebugLogs Then Log("B4XDaisyFileInput.cc_Result: " & LastException.Message)
+            If B4XDaisyApp.DebugLogs Then Log("B4XDaisyFileInput.ProcessChosenFileMeta: " & LastException.Message)
         End Try
-        
-        msFileName = realName
-        mlFileDate = modified
-        mlFileSize = size
-        msMimeType = mime
-        
+
+        msFileName = sRealName
+        mlFileDate = lModified
+        mlFileSize = lSize
+        msMimeType = sMime.ToLowerCase.Trim
         msSelectedDir = sDir
         msSelectedFileName = sFileName
-        Try
-            Dim in As InputStream = File.OpenInput(sDir, sFileName)
-            Dim out As OutputStream
-            out.InitializeToBytesArray(0)
-            File.Copy2(in, out)
-            mFileBytes = out.ToBytesArray
-            out.Close
-            in.Close
-            
-            Dim su As StringUtils
-            msFileBase64 = su.EncodeBase64(mFileBytes)
-        Catch
-            If B4XDaisyApp.DebugLogs Then Log("B4XDaisyFileInput.cc_Result: " & LastException.Message)
-            If B4XDaisyApp.DebugLogs Then Log("B4XDaisyFileInput.cc_Result: " & LastException.Message)
+
+        Dim bValidType As Boolean = IsAcceptedFile(sRealName, msMimeType)
+        Dim lMaxBytes As Long = ResolveMaxBytes
+        Dim bTooLarge As Boolean = (lMaxBytes > 0 And mlFileSize > lMaxBytes)
+        Dim emptyBytes() As Byte
+
+        If bValidType And bTooLarge = False Then
+            Try
+                Dim inStream As InputStream = File.OpenInput(sDir, sFileName)
+                Dim outStream As OutputStream
+                outStream.InitializeToBytesArray(0)
+                Dim buf(8192) As Byte
+                Dim lReadTotal As Long = 0
+                Do While True
+                    Dim iRead As Int = inStream.ReadBytes(buf, 0, buf.Length)
+                    If iRead <= 0 Then Exit
+                    lReadTotal = lReadTotal + iRead
+                    If lMaxBytes > 0 And lReadTotal > lMaxBytes Then
+                        bTooLarge = True
+                        mlFileSize = lReadTotal
+                        Exit
+                    End If
+                    outStream.WriteBytes(buf, 0, iRead)
+                Loop
+                inStream.Close
+                If bTooLarge Then
+                    outStream.Close
+                    mFileBytes = emptyBytes
+                    msFileBase64 = ""
+                Else
+                    mFileBytes = outStream.ToBytesArray
+                    outStream.Close
+                    If mlFileSize <= 0 Then mlFileSize = mFileBytes.Length
+                    Dim su As StringUtils
+                    msFileBase64 = su.EncodeBase64(mFileBytes)
+                End If
+            Catch
+                If B4XDaisyApp.DebugLogs Then Log("B4XDaisyFileInput.ProcessChosenFileRead: " & LastException.Message)
+                msFileBase64 = ""
+                mFileBytes = emptyBytes
+            End Try
+        Else
             msFileBase64 = ""
-            Dim emptyBytes() As Byte
             mFileBytes = emptyBytes
-        End Try
-        
-        If getExceedsSize Then
-            ShowError("File size limit exceeded (" & miMaxSize & "MB max)")
+        End If
+
+        If bValidType = False Then
+            Dim sTypeErr As String = "Unsupported file type (" & msAccept & ")"
+            ShowError(sTypeErr)
+            If xui.SubExists(mCallBack, mEventName & "_Error", 1) Then
+                CallSub2(mCallBack, mEventName & "_Error", sTypeErr)
+            End If
+        Else If bTooLarge Or getExceedsSize Then
+            Dim sSizeErr As String = "File size limit exceeded (" & FormatMaxSizeLabel & " max)"
+            ShowError(sSizeErr)
+            If xui.SubExists(mCallBack, mEventName & "_Error", 1) Then
+                CallSub2(mCallBack, mEventName & "_Error", sSizeErr)
+            End If
         Else
             ClearError
         End If
-        
+
         Refresh
-        
+
         If xui.SubExists(mCallBack, mEventName & "_FileSelected", 1) Then
             CallSub2(mCallBack, mEventName & "_FileSelected", msFileName)
         End If
@@ -1459,6 +1745,94 @@ Private Sub cc_Result (bSuccess As Boolean, sDir As String, sFileName As String)
             CallSub(mCallBack, mEventName & "_Cancelled")
         End If
     End If
+End Sub
+
+Private Sub ResolveAcceptMimeTypes(sAcceptSpec As String) As List
+    Dim lstResult As List
+    lstResult.Initialize
+    If sAcceptSpec = Null Then Return lstResult
+    Dim sNorm As String = sAcceptSpec.Replace(";", ",").Replace("|", ",").Trim
+    If sNorm.Length = 0 Then Return lstResult
+    For Each sRawTok As String In Regex.Split(",", sNorm)
+        Dim sTok As String = sRawTok.ToLowerCase.Trim
+        If sTok.Length = 0 Then Continue
+        Dim sMapped As String = MapAcceptTokenToMime(sTok)
+        If sMapped <> "" And lstResult.IndexOf(sMapped) < 0 Then
+            lstResult.Add(sMapped)
+        End If
+    Next
+    Return lstResult
+End Sub
+
+Private Sub MapAcceptTokenToMime(sToken As String) As String
+    If sToken.Contains("/") Then Return sToken
+    Dim sClean As String = sToken
+    If sClean.StartsWith(".") Then sClean = sClean.SubString(1)
+    Select Case sClean
+        Case "pdf"
+            Return "application/pdf"
+        Case "txt", "log", "md"
+            Return "text/plain"
+        Case "text", "texts", "document", "documents"
+            Return "text/*"
+        Case "csv"
+            Return "text/csv"
+        Case "music", "audio", "mp3", "wav", "ogg", "m4a", "aac", "flac"
+            Return "audio/*"
+        Case "image", "images", "img", "photo", "photos", "jpg", "jpeg", "png", "gif", "webp", "bmp", "svg"
+            Return "image/*"
+        Case "video", "videos", "mp4", "mkv", "mov", "avi", "webm", "3gp"
+            Return "video/*"
+        Case "doc"
+            Return "application/msword"
+        Case "docx"
+            Return "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        Case "xls"
+            Return "application/vnd.ms-excel"
+        Case "xlsx"
+            Return "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        Case "ppt"
+            Return "application/vnd.ms-powerpoint"
+        Case "pptx"
+            Return "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+        Case "json"
+            Return "application/json"
+        Case "xml"
+            Return "application/xml"
+        Case "zip"
+            Return "application/zip"
+        Case Else
+            Return "*/*"
+    End Select
+End Sub
+
+Private Sub IsAcceptedFile(sFileName As String, sMime As String) As Boolean
+    Dim lstMimes As List = ResolveAcceptMimeTypes(msAccept)
+    If lstMimes.Size = 0 Or lstMimes.IndexOf("*/*") >= 0 Then Return True
+    Dim sMimeNorm As String = sMime.ToLowerCase.Trim
+    Dim sExt As String = ExtractExtension(sFileName)
+    If sMimeNorm <> "" And sMimeNorm <> "application/octet-stream" Then
+        For Each sAllowed As String In lstMimes
+            If sMimeNorm = sAllowed Then Return True
+            If sAllowed.EndsWith("/*") Then
+                Dim sPrefix As String = sAllowed.SubString2(0, sAllowed.Length - 1)
+                If sMimeNorm.StartsWith(sPrefix) Then Return True
+            End If
+        Next
+    End If
+    If sExt <> "" Then
+        Dim sExtMime As String = MapAcceptTokenToMime(sExt)
+        If sExtMime <> "*/*" Then
+            For Each sAllowed2 As String In lstMimes
+                If sExtMime = sAllowed2 Then Return True
+                If sAllowed2.EndsWith("/*") Then
+                    Dim sPrefix2 As String = sAllowed2.SubString2(0, sAllowed2.Length - 1)
+                    If sExtMime.StartsWith(sPrefix2) Then Return True
+                End If
+            Next
+        End If
+    End If
+    Return False
 End Sub
 #End If
 

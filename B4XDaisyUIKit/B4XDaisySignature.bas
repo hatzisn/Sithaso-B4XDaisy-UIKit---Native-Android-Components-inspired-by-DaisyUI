@@ -52,8 +52,14 @@ Version=13.5
 #DesignerProperty: Key: HintColor, DisplayName: Hint Color, FieldType: Color, DefaultValue: 0x00000000, Description: Watermark hint text color (0 = theme)
 #DesignerProperty: Key: ClearButtonVisible, DisplayName: Clear Button Visible, FieldType: Boolean, DefaultValue: True, Description: Show the clear button below the pad
 #DesignerProperty: Key: ClearButtonText, DisplayName: Clear Button Text, FieldType: String, DefaultValue: Clear, Description: Text of the clear button
+#DesignerProperty: Key: ClearButtonVariant, DisplayName: Clear Button Variant, FieldType: String, DefaultValue: neutral, List: none|neutral|primary|secondary|accent|info|success|warning|error, Description: Variant of the clear button
+#DesignerProperty: Key: ClearButtonBackgroundColor, DisplayName: Clear Button Background Color, FieldType: Color, DefaultValue: 0x00000000, Description: Override clear button background color (0 = variant)
+#DesignerProperty: Key: ClearButtonTextColor, DisplayName: Clear Button Text Color, FieldType: Color, DefaultValue: 0x00000000, Description: Override clear button text color (0 = variant)
 #DesignerProperty: Key: SaveButtonVisible, DisplayName: Save Button Visible, FieldType: Boolean, DefaultValue: True, Description: Show the save button below the pad
 #DesignerProperty: Key: SaveButtonText, DisplayName: Save Button Text, FieldType: String, DefaultValue: Save, Description: Text of the save button
+#DesignerProperty: Key: SaveButtonVariant, DisplayName: Save Button Variant, FieldType: String, DefaultValue: success, List: none|neutral|primary|secondary|accent|info|success|warning|error, Description: Variant of the save button
+#DesignerProperty: Key: SaveButtonBackgroundColor, DisplayName: Save Button Background Color, FieldType: Color, DefaultValue: 0x00000000, Description: Override save button background color (0 = variant)
+#DesignerProperty: Key: SaveButtonTextColor, DisplayName: Save Button Text Color, FieldType: Color, DefaultValue: 0x00000000, Description: Override save button text color (0 = variant)
 #End Region
 
 Sub Class_Globals
@@ -119,8 +125,15 @@ Sub Class_Globals
 	Private mcHintColor As Int = 0
 	Private mbClearButtonVisible As Boolean = True
 	Private msClearButtonText As String = "Clear"
+	Private msClearButtonVariant As String = "neutral"
+	Private mcClearButtonBackgroundColor As Int = 0
+	Private mcClearButtonTextColor As Int = 0
 	Private mbSaveButtonVisible As Boolean = True
 	Private msSaveButtonText As String = "Save"
+	Private msSaveButtonVariant As String = "success"
+	Private mcSaveButtonBackgroundColor As Int = 0
+	Private mcSaveButtonTextColor As Int = 0
+	Private msPendingDataURL As String = ""
 
 	' Action buttons (real B4XDaisyButtons at the bottom: Clear left, Save right)
 	Private btnSigClear As B4XDaisyButton
@@ -293,8 +306,14 @@ Private Sub ApplyDesignerProps(mProps As Map)
 	mcHintColor = B4XDaisyVariants.GetPropColor(mProps, "HintColor", mcHintColor)
 	mbClearButtonVisible = B4XDaisyVariants.GetPropBool(mProps, "ClearButtonVisible", mbClearButtonVisible)
 	msClearButtonText = B4XDaisyVariants.GetPropString(mProps, "ClearButtonText", msClearButtonText)
+	msClearButtonVariant = B4XDaisyVariants.GetPropString(mProps, "ClearButtonVariant", msClearButtonVariant)
+	mcClearButtonBackgroundColor = B4XDaisyVariants.GetPropColor(mProps, "ClearButtonBackgroundColor", mcClearButtonBackgroundColor)
+	mcClearButtonTextColor = B4XDaisyVariants.GetPropColor(mProps, "ClearButtonTextColor", mcClearButtonTextColor)
 	mbSaveButtonVisible = B4XDaisyVariants.GetPropBool(mProps, "SaveButtonVisible", mbSaveButtonVisible)
 	msSaveButtonText = B4XDaisyVariants.GetPropString(mProps, "SaveButtonText", msSaveButtonText)
+	msSaveButtonVariant = B4XDaisyVariants.GetPropString(mProps, "SaveButtonVariant", msSaveButtonVariant)
+	mcSaveButtonBackgroundColor = B4XDaisyVariants.GetPropColor(mProps, "SaveButtonBackgroundColor", mcSaveButtonBackgroundColor)
+	mcSaveButtonTextColor = B4XDaisyVariants.GetPropColor(mProps, "SaveButtonTextColor", mcSaveButtonTextColor)
 End Sub
 
 Private Sub BuildRuntimeProps(iWidth As Int, iHeight As Int) As Map
@@ -412,24 +431,31 @@ Private Sub EnsureButtons
 		Dim bc As B4XDaisyButton
 		bc.Initialize(Me, "sigClear")
 		btnSigClear = bc
-		btnSigClear.setVariant("neutral")
 		btnSigClear.setSize("md")
 		btnSigClear.setText(msClearButtonText)
 		btnSigClear.setTag("clear")
 		btnSigClear.setVisible(mbClearButtonVisible)
 		btnSigClearView = btnSigClear.AddToParent(PadHost, 0, 0, 1dip, 40dip)
 	End If
+	ApplyActionButtonStyle(btnSigClear, msClearButtonVariant, mcClearButtonBackgroundColor, mcClearButtonTextColor)
 	If btnSigSaveView.IsInitialized = False Then
 		Dim bs As B4XDaisyButton
 		bs.Initialize(Me, "sigSave")
 		btnSigSave = bs
-		btnSigSave.setVariant("success")
 		btnSigSave.setSize("md")
 		btnSigSave.setText(msSaveButtonText)
 		btnSigSave.setTag("save")
 		btnSigSave.setVisible(mbSaveButtonVisible)
 		btnSigSaveView = btnSigSave.AddToParent(PadHost, 0, 0, 1dip, 40dip)
 	End If
+	ApplyActionButtonStyle(btnSigSave, msSaveButtonVariant, mcSaveButtonBackgroundColor, mcSaveButtonTextColor)
+End Sub
+
+Private Sub ApplyActionButtonStyle(btnTarget As B4XDaisyButton, sVariant As String, iBgColor As Int, iTextColor As Int)
+	If btnTarget.IsInitialized = False Then Return
+	btnTarget.setVariant(sVariant)
+	btnTarget.setBackgroundColor(iBgColor)
+	btnTarget.setTextColor(iTextColor)
 End Sub
 
 Private Sub RebuildLayout
@@ -467,6 +493,10 @@ Private Sub RebuildLayout
 	' only ran at creation when mBase was 1dip; the border drawable must be
 	' re-applied so the rounded frame + inset canvas render correctly).
 	PadComp.Refresh
+	If msPendingDataURL.Length > 0 And padW > 2dip Then
+		PadComp.DataURL = msPendingDataURL
+		msPendingDataURL = ""
+	End If
 
 	' Hint/error panel between the pad and the button bar.
 	If hintH > 0 Then
@@ -765,6 +795,35 @@ Public Sub getClearButtonText As String
 	Return msClearButtonText
 End Sub
 
+Public Sub setClearButtonVariant(sValue As String)
+	If sValue = Null Then sValue = "neutral"
+	msClearButtonVariant = sValue.Trim
+	If msClearButtonVariant = "" Then msClearButtonVariant = "neutral"
+	If btnSigClearView.IsInitialized Then ApplyActionButtonStyle(btnSigClear, msClearButtonVariant, mcClearButtonBackgroundColor, mcClearButtonTextColor)
+End Sub
+
+Public Sub getClearButtonVariant As String
+	Return msClearButtonVariant
+End Sub
+
+Public Sub setClearButtonBackgroundColor(iColor As Int)
+	mcClearButtonBackgroundColor = iColor
+	If btnSigClearView.IsInitialized Then ApplyActionButtonStyle(btnSigClear, msClearButtonVariant, mcClearButtonBackgroundColor, mcClearButtonTextColor)
+End Sub
+
+Public Sub getClearButtonBackgroundColor As Int
+	Return mcClearButtonBackgroundColor
+End Sub
+
+Public Sub setClearButtonTextColor(iColor As Int)
+	mcClearButtonTextColor = iColor
+	If btnSigClearView.IsInitialized Then ApplyActionButtonStyle(btnSigClear, msClearButtonVariant, mcClearButtonBackgroundColor, mcClearButtonTextColor)
+End Sub
+
+Public Sub getClearButtonTextColor As Int
+	Return mcClearButtonTextColor
+End Sub
+
 Public Sub setSaveButtonVisible(bValue As Boolean)
 	mbSaveButtonVisible = bValue
 	If btnSigSaveView.IsInitialized Then
@@ -786,16 +845,46 @@ End Sub
 Public Sub getSaveButtonText As String
 	Return msSaveButtonText
 End Sub
+
+Public Sub setSaveButtonVariant(sValue As String)
+	If sValue = Null Then sValue = "success"
+	msSaveButtonVariant = sValue.Trim
+	If msSaveButtonVariant = "" Then msSaveButtonVariant = "success"
+	If btnSigSaveView.IsInitialized Then ApplyActionButtonStyle(btnSigSave, msSaveButtonVariant, mcSaveButtonBackgroundColor, mcSaveButtonTextColor)
+End Sub
+
+Public Sub getSaveButtonVariant As String
+	Return msSaveButtonVariant
+End Sub
+
+Public Sub setSaveButtonBackgroundColor(iColor As Int)
+	mcSaveButtonBackgroundColor = iColor
+	If btnSigSaveView.IsInitialized Then ApplyActionButtonStyle(btnSigSave, msSaveButtonVariant, mcSaveButtonBackgroundColor, mcSaveButtonTextColor)
+End Sub
+
+Public Sub getSaveButtonBackgroundColor As Int
+	Return mcSaveButtonBackgroundColor
+End Sub
+
+Public Sub setSaveButtonTextColor(iColor As Int)
+	mcSaveButtonTextColor = iColor
+	If btnSigSaveView.IsInitialized Then ApplyActionButtonStyle(btnSigSave, msSaveButtonVariant, mcSaveButtonBackgroundColor, mcSaveButtonTextColor)
+End Sub
+
+Public Sub getSaveButtonTextColor As Int
+	Return mcSaveButtonTextColor
+End Sub
 #End Region
 
 #Region Public Signature API
 Public Sub Clear
+	msPendingDataURL = ""
 	If PadComp.IsInitialized Then PadComp.Clear
 End Sub
 
 Public Sub IsEmpty As Boolean
 	If PadComp.IsInitialized Then Return PadComp.IsEmpty
-	Return True
+	Return msPendingDataURL.Length = 0
 End Sub
 
 Public Sub GetBitmap As B4XBitmap
@@ -810,6 +899,39 @@ End Sub
 
 Public Sub SetBase64(sBase64String As String)
 	If PadComp.IsInitialized Then PadComp.SetBase64(sBase64String)
+End Sub
+
+Public Sub getDataURL As String
+	If PadComp.IsInitialized Then Return PadComp.DataURL
+	If msPendingDataURL.Length > 0 Then
+		If msPendingDataURL.ToLowerCase.StartsWith("data:") Then Return msPendingDataURL
+		Dim sFmt As String = msBitMapFormat.ToLowerCase.Trim
+		Dim sMime As String = "image/png"
+		If sFmt = "jpeg" Or sFmt = "jpg" Then
+			sMime = "image/jpeg"
+		Else If sFmt = "bmp" Then
+			sMime = "image/bmp"
+		Else If sFmt = "webp" Then
+			sMime = "image/webp"
+		End If
+		Return "data:" & sMime & ";base64," & msPendingDataURL
+	End If
+	Return ""
+End Sub
+
+Public Sub setDataURL(sValue As String)
+	If sValue = Null Or sValue.Trim.Length = 0 Then
+		msPendingDataURL = ""
+		If PadComp.IsInitialized Then PadComp.Clear
+		Return
+	End If
+	Dim sTrim As String = sValue.Trim
+	If PadComp.IsInitialized Then
+		msPendingDataURL = ""
+		PadComp.DataURL = sTrim
+	Else
+		msPendingDataURL = sTrim
+	End If
 End Sub
 
 Public Sub SetBitmap(bmpBmp As B4XBitmap)

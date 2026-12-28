@@ -1,4 +1,4 @@
-﻿B4A=true
+B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -17,6 +17,8 @@ Version=13.5
 #DesignerProperty: Key: SwipeHorizontal, DisplayName: Swipe Horizontal, FieldType: Boolean, DefaultValue: False, Description: Scroll horizontally instead of vertically.
 #DesignerProperty: Key: ShowToolbar, DisplayName: Show Toolbar, FieldType: Boolean, DefaultValue: True, Description: Show bottom navigation toolbar.
 #DesignerProperty: Key: ToolbarHeight, DisplayName: Toolbar Height, FieldType: Int, DefaultValue: 48, Description: Height of navigation toolbar in dip.
+#DesignerProperty: Key: Rounded, DisplayName: Rounded, FieldType: String, DefaultValue: rounded-box, List: theme|none|rounded-none|rounded-sm|rounded|rounded-md|rounded-lg|rounded-xl|rounded-2xl|rounded-3xl|rounded-full|rounded-box|rounded-field|rounded-selector, Description: Corner radius token for the viewer surface.
+#DesignerProperty: Key: Shadow, DisplayName: Shadow, FieldType: String, DefaultValue: sm, List: none|xs|sm|md|lg|xl|2xl, Description: Elevation shadow level applied to the viewer surface.
 
 #IgnoreWarnings:12,9
 Sub Class_Globals
@@ -47,6 +49,8 @@ Sub Class_Globals
 	Private mbSwipeHorizontal As Boolean = False
 	Private mbShowToolbar As Boolean = True
 	Private miToolbarHeight As Int = 48dip
+	Private msRounded As String = "rounded-box"
+	Private msShadow As String = "sm"
 
 	' Internal State
 	Private miCurrentPage As Int = 0
@@ -77,6 +81,8 @@ Private Sub ApplyDesignerProps (mProps As Map)
 	mbSwipeHorizontal = B4XDaisyVariants.GetPropBool(mProps, "SwipeHorizontal", mbSwipeHorizontal)
 	mbShowToolbar = B4XDaisyVariants.GetPropBool(mProps, "ShowToolbar", mbShowToolbar)
 	miToolbarHeight = Max(32dip, B4XDaisyVariants.GetPropInt(mProps, "ToolbarHeight", miToolbarHeight / 1dip) * 1dip)
+	msRounded = B4XDaisyVariants.GetPropString(mProps, "Rounded", msRounded)
+	msShadow = B4XDaisyVariants.NormalizeShadow(B4XDaisyVariants.GetPropString(mProps, "Shadow", msShadow))
 End Sub
 
 Public Sub AddToParent(vParent As B4XView, iLeft As Int, iTop As Int, iWidth As Int, iHeight As Int)
@@ -166,6 +172,61 @@ Private Sub BuildUI
 	btnLast.AddToParent(pnlToolbar, 0, 0, 38dip, 36dip)
 
 	Base_Resize(mBase.Width, mBase.Height)
+	ApplySurface
+End Sub
+
+Private Sub ApplySurface
+	If mBase.IsInitialized = False Then Return
+	Dim fRadius As Float = ResolveRadiusDip
+	Dim sShadow As String = B4XDaisyVariants.NormalizeShadow(msShadow)
+	Dim bHasShadow As Boolean = (sShadow <> "none")
+	If fRadius <= 0 And bHasShadow = False Then
+		mBase.SetColorAndBorder(xui.Color_Transparent, 0, 0, 0)
+		B4XDaisyVariants.ApplyElevation(mBase, "none")
+		#If B4A
+		Try
+			Dim joOff As JavaObject = mBase
+			joOff.RunMethod("setClipToOutline", Array(False))
+		Catch
+			If B4XDaisyApp.DebugLogs Then Log("B4XDaisyPDFView.ApplySurface: " & LastException.Message)
+		End Try
+		#End If
+		Return
+	End If
+	Dim iSurface As Int = B4XDaisyVariants.GetTokenColor("--color-base-100", xui.Color_White)
+	mBase.SetColorAndBorder(iSurface, 0, iSurface, Max(0, fRadius))
+	B4XDaisyVariants.ApplyElevation(mBase, sShadow)
+End Sub
+
+Private Sub ResolveRadiusDip As Float
+	Dim s As String = msRounded.ToLowerCase.Trim
+	Select Case s
+		Case "", "theme", "box", "rounded-box"
+			Return B4XDaisyVariants.GetRadiusBoxDip(16dip)
+		Case "none", "rounded-none"
+			Return 0
+		Case Else
+			Return B4XDaisyVariants.ResolveRoundedDip(s, 16dip)
+	End Select
+End Sub
+
+Public Sub setRounded (sValue As String)
+	If sValue = Null Then sValue = "rounded-box"
+	msRounded = sValue
+	ApplySurface
+End Sub
+
+Public Sub getRounded As String
+	Return msRounded
+End Sub
+
+Public Sub setShadow (sValue As String)
+	msShadow = B4XDaisyVariants.NormalizeShadow(sValue)
+	ApplySurface
+End Sub
+
+Public Sub getShadow As String
+	Return msShadow
 End Sub
 
 Public Sub Base_Resize (iWidth As Int, iHeight As Int)
@@ -208,12 +269,16 @@ End Sub
 
 ' Load PDF file from local storage directory
 Public Sub LoadFile(sDir As String, sFileName As String)
+	If sDir <> msCurrentDir Or sFileName <> msCurrentFile Then
+		miCurrentPage = 0
+	End If
 	msCurrentDir = sDir
 	msCurrentFile = sFileName
 	#If B4A
 	If mPdfView.IsInitialized Then
 		Dim cfg As Configurator = mPdfView.fromFile(sDir, sFileName)
 		cfg.SetEventname("PDFium")
+		cfg.defaultPage(Max(0, miCurrentPage))
 		cfg.autoSpacing(mbAutoSpacing)
 		cfg.enableSwipe(mbEnableSwipe)
 		cfg.pageSnap(mbPageSnap)
@@ -301,7 +366,7 @@ End Sub
 
 Public Sub setShowToolbar(bValue As Boolean)
 	mbShowToolbar = bValue
-	Base_Resize(mBase.Width, mBase.Height)
+	If mBase.IsInitialized Then Base_Resize(mBase.Width, mBase.Height)
 End Sub
 
 Private Sub UpdatePageLabel
@@ -315,7 +380,7 @@ End Sub
 #If B4A
 Private Sub PDFium_loadComplete(iPages As Int)
 	miTotalPages = iPages
-	miCurrentPage = 0
+	If miCurrentPage < 0 Or miCurrentPage >= iPages Then miCurrentPage = 0
 	UpdatePageLabel
 	If xui.SubExists(mCallBack, mEventName & "_LoadComplete", 1) Then
 		CallSub2(mCallBack, mEventName & "_LoadComplete", iPages)

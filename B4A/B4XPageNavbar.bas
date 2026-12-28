@@ -126,7 +126,10 @@ Private Sub B4XPage_Created (Root1 As B4XView)
 	' Demo 3: Clear End slot
 	AddNavbarClearEndDemo
 
-	pnlContent.Height = currentY + 40dip
+	AddTitle("Navbar with Dropdown Menu (AddMenu)")
+	AddNavbarWithDropdownMenu
+
+	pnlContent.Height = currentY + 260dip
 End Sub
 
 Private Sub AddTitle(Text As String)
@@ -737,6 +740,42 @@ Private Sub nb1_fab_ActionClick(Index As Int, Tag As Object)
 	Dim actionName As String = ""
 	If Tag <> Null Then actionName = Tag
 	B4XPages.MainPage.ShowToast("Action " & Index & ": " & actionName, False)
+End Sub
+
+Private Sub AddNavbarWithDropdownMenu
+	Dim nb As B4XDaisyNavbar
+	nb.Initialize(Me, "nb_menu")
+	nb.AddToParent(pnlContent, 10dip, currentY, Root.Width - 20dip, 64dip)
+	nb.Variant = "primary"
+	nb.Title = "Menu Navbar"
+	nb.AddMenu("nb_bell_left", 44dip, "bell-solid.svg", xui.Color_White, True)
+	nb.GetMenuButton.IconSize = 24dip
+	nb.SetMenuBadge("5", "warning")
+	nb.SetMenuBadgePosition("left")
+	nb.AddMenuTitle("Alerts")
+	nb.AddMenuItem("stock", "Low stock alert")
+	nb.AddMenu("nb_bell", 44dip, "bell-solid.svg", xui.Color_White, True)
+	nb.GetMenuButton.IconSize = 24dip
+	nb.SetMenuBadge("3", "error")
+	nb.SetMenuBadgePosition("right")
+	nb.AddMenuTitle("Notifications")
+	nb.AddMenuIconBadgeItem("orders", "New Orders", "bell-solid.svg", "2", "primary")
+	nb.AddMenuItem("shipped", "Order #1042 shipped")
+	nb.AddMenu("nb_actions", 40dip, "", xui.Color_White, True)
+	nb.AddMenuTitle("Actions")
+	nb.AddMenuIconItem("profile", "Profile", "user-solid.svg")
+	nb.AddMenuBadgeItem("inbox", "Notifications", "3", "primary")
+	nb.AddMenuDivider
+	nb.AddMenuIconItem("settings", "Settings", "gear.svg")
+	currentY = currentY + 64dip + gap
+End Sub
+
+Private Sub nb_bell_ItemClick(Tag As Object, Text As String)
+	B4XPages.MainPage.ShowToast("Notification: " & Text & " (" & Tag & ")", False)
+End Sub
+
+Private Sub nb_actions_ItemClick(Tag As Object, Text As String)
+	B4XPages.MainPage.ShowToast("Menu item: " & Text & " (" & Tag & ")", False)
 End Sub
 
 Private Sub B4XPage_Appear

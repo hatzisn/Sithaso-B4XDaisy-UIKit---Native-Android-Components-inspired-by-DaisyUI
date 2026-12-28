@@ -794,8 +794,8 @@ Private Sub ResolveVisualColors As Map
 	Dim base100 As Int = tokens.GetDefault("--color-base-100", xui.Color_White)
 	Dim baseContent As Int = tokens.GetDefault("--color-base-content", xui.Color_RGB(31, 41, 55))
 
-	' Radio border: color-mix(in oklab, var(--color-base-content) 20%, #0000)
-	Dim borderColor As Int = B4XDaisyVariants.AlphaColor(baseContent, 0.20)
+	' Align unchecked radio border opacity with Toggle (50% base-content)
+	Dim borderColor As Int = B4XDaisyVariants.AlphaColor(baseContent, 0.50)
 
 	Dim back As Int = base100
 	Dim border As Int = borderColor
@@ -814,7 +814,6 @@ Private Sub ResolveVisualColors As Map
 		End If
 	Else
 		Dim variantBg As Int = B4XDaisyVariants.ResolveBackgroundColorVariant(variantKey, baseContent)
-		Dim variantBorder As Int = B4XDaisyVariants.AlphaColor(variantBg, 0.20)
 
 		If mChecked Then
 			back = base100
@@ -822,7 +821,7 @@ Private Sub ResolveVisualColors As Map
 			text = variantBg
 		Else
 			back = base100
-			border = variantBorder
+			border = borderColor
 			text = xui.Color_Transparent
 		End If
 	End If

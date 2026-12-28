@@ -21,6 +21,7 @@ Sub Class_Globals
 	Private mBitmap As B4XBitmap
 	Public mBackgroundColor As Int
 	Private mCornersRadius As Int
+	Private msDataURL As String = ""
 	Private inResize As Boolean = False
 End Sub
 
@@ -226,11 +227,13 @@ End Sub
 
 'Removes the bitmap.
 Public Sub Clear
+	msDataURL = ""
 	mBitmap = Null
-	iv.SetBitmap(Null)
+	If iv.IsInitialized Then iv.SetBitmap(Null)
 End Sub
 
 Public Sub setBitmap(bmpBmp As B4XBitmap)
+	msDataURL = ""
 	mBitmap = bmpBmp
 	If iv.IsInitialized Then XUIViewsUtils.SetBitmapAndFill(iv, bmpBmp)
 	Update
@@ -238,6 +241,32 @@ End Sub
 
 Public Sub getBitmap As B4XBitmap
 	Return mBitmap
+End Sub
+
+'Returns the image bitmap as a base64 Data URL.
+Public Sub getDataURL As String
+	If msDataURL.Length > 0 Then Return msDataURL
+	Return B4XDaisyVariants.BitmapToDataURL(mBitmap, "image/png")
+End Sub
+
+'Decodes a Data URL (or raw base64 image) and displays it on the image view.
+Public Sub setDataURL(sValue As String)
+	If sValue = Null Or sValue.Trim.Length = 0 Then
+		Clear
+		Return
+	End If
+	Dim sTrim As String = sValue.Trim
+	Dim bmpDecoded As B4XBitmap = B4XDaisyVariants.DataURLToBitmap(sTrim)
+	If bmpDecoded.IsInitialized Then
+		setBitmap(bmpDecoded)
+		If sTrim.ToLowerCase.StartsWith("data:") Then
+			msDataURL = sTrim
+		Else
+			msDataURL = B4XDaisyVariants.BitmapToDataURL(bmpDecoded, "image/png")
+		End If
+	Else
+		Clear
+	End If
 End Sub
 
 

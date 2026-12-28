@@ -1,4 +1,4 @@
-﻿B4A=true
+B4A=true
 Group=Default Group\Pages
 ModulesStructureVersion=1
 Type=Class
@@ -31,6 +31,25 @@ Sub Class_Globals
 	Private smBackdrop As B4XDaisySheetModal
 	Private smAuto As B4XDaisySheetModal
 	Private smCard As B4XDaisySheetModal
+	Private smTimePicker As B4XDaisySheetModal
+	Private smDatePicker As B4XDaisySheetModal
+	Private smColorPicker As B4XDaisySheetModal
+	Private smDtDate As B4XDaisySheetModal
+	Private smDtTime As B4XDaisySheetModal
+
+	' Picker triggers
+	Private btnTimeSheet As B4XDaisyButton
+	Private btnDateSheet As B4XDaisyButton
+	Private btnColorSheet As B4XDaisyButton
+	Private btnDateTimeSheet As B4XDaisyButton
+
+	' Picker sheet content controls
+	Private tpSheet As B4XDaisyTimePicker
+	Private dpSheet As B4XDaisyDatePicker
+	Private cpSheet As B4XDaisyColorPicker
+	Private dpDtSheet As B4XDaisyDatePicker
+	Private tpDtSheet As B4XDaisyTimePicker
+	Private lDtDateTick As Long
 End Sub
 #End Region
 
@@ -109,6 +128,38 @@ Private Sub RenderExamples(Width As Int, Height As Int)
 	btnCard.Text = "Show Card Modal"
 	btnCard.Variant = "accent"
 	y = y + btnCard.GetComputedHeight + gap
+
+	' 7. Time Picker in a Sheet Modal
+	y = pageScroll.AddSectionTitle("7. Time Picker in a Sheet Modal", y, False)
+	btnTimeSheet.Initialize(Me, "btnTimeSheet")
+	btnTimeSheet.AddToParent(pnlHost, padding, y, maxW, 40dip)
+	btnTimeSheet.Text = "Show Time Picker Sheet"
+	btnTimeSheet.Variant = "info"
+	y = y + btnTimeSheet.GetComputedHeight + gap
+
+	' 8. Date Picker in a Sheet Modal
+	y = pageScroll.AddSectionTitle("8. Date Picker in a Sheet Modal", y, False)
+	btnDateSheet.Initialize(Me, "btnDateSheet")
+	btnDateSheet.AddToParent(pnlHost, padding, y, maxW, 40dip)
+	btnDateSheet.Text = "Show Date Picker Sheet"
+	btnDateSheet.Variant = "secondary"
+	y = y + btnDateSheet.GetComputedHeight + gap
+
+	' 9. Color Picker in a Sheet Modal
+	y = pageScroll.AddSectionTitle("9. Color Picker in a Sheet Modal", y, False)
+	btnColorSheet.Initialize(Me, "btnColorSheet")
+	btnColorSheet.AddToParent(pnlHost, padding, y, maxW, 40dip)
+	btnColorSheet.Text = "Show Color Picker Sheet"
+	btnColorSheet.Variant = "accent"
+	y = y + btnColorSheet.GetComputedHeight + gap
+
+	' 10. DateTime Picker in a Sheet Modal
+	y = pageScroll.AddSectionTitle("10. DateTime Picker in a Sheet Modal", y, False)
+	btnDateTimeSheet.Initialize(Me, "btnDateTimeSheet")
+	btnDateTimeSheet.AddToParent(pnlHost, padding, y, maxW, 40dip)
+	btnDateTimeSheet.Text = "Show DateTime Picker Sheet"
+	btnDateTimeSheet.Variant = "primary"
+	y = y + btnDateTimeSheet.GetComputedHeight + gap
 
 	pageScroll.AutoFit
 End Sub
@@ -327,6 +378,105 @@ Private Sub BuildSheetModals
 	inp6.Placeholder = "you@example.com"
 
 	smCard.AddContentView(pnl6, 0, 0, Root.Width, 200dip)
+
+	' 7. Time Picker in a Sheet Modal (embedded BottomTimePicker)
+	smTimePicker.Initialize(Me, "smTimePicker")
+	smTimePicker.AddToParent(Root, 0, 0, Root.Width, Root.Height)
+	smTimePicker.Breakpoints = "0.0,1.0"
+	smTimePicker.InitialBreakpoint = 1.0
+	smTimePicker.Handle = True
+	smTimePicker.HandleBehavior = "none"
+	smTimePicker.BackdropOpacity = 40
+	smTimePicker.Rounded = "lg"
+	smTimePicker.AutoHeight = True
+	smTimePicker.Animated = True
+	smTimePicker.BackgroundColor = B4XDaisyVariants.GetTokenColor("--color-base-200", 0xFFEBEEF3)
+
+	Dim pnl7 As B4XView = xui.CreatePanel("")
+	pnl7.Color = xui.Color_Transparent
+	tpSheet.Initialize(Me, "tpSheet")
+	tpSheet.AddToParent(pnl7, 16dip, 8dip, Root.Width - 32dip, 0, 9, 30, True)
+	Dim iTpH As Int = tpSheet.GetPreferredHeight
+	smTimePicker.AddContentView(pnl7, 0, 0, Root.Width, iTpH + 24dip)
+
+	' 8. Date Picker in a Sheet Modal (embedded BottomDatePicker)
+	smDatePicker.Initialize(Me, "smDatePicker")
+	smDatePicker.AddToParent(Root, 0, 0, Root.Width, Root.Height)
+	smDatePicker.Breakpoints = "0.0,1.0"
+	smDatePicker.InitialBreakpoint = 1.0
+	smDatePicker.Handle = True
+	smDatePicker.HandleBehavior = "none"
+	smDatePicker.BackdropOpacity = 40
+	smDatePicker.Rounded = "lg"
+	smDatePicker.AutoHeight = True
+	smDatePicker.Animated = True
+	smDatePicker.BackgroundColor = B4XDaisyVariants.GetTokenColor("--color-base-200", 0xFFE5E8ED)
+
+	Dim pnl8 As B4XView = xui.CreatePanel("")
+	pnl8.Color = xui.Color_Transparent
+	dpSheet.Initialize(Me, "dpSheet")
+	dpSheet.AddToParent(pnl8, 16dip, 8dip, Root.Width - 32dip, 0, DateTime.Now, 0, 0)
+	Dim iDpH As Int = dpSheet.GetPreferredHeight
+	smDatePicker.AddContentView(pnl8, 0, 0, Root.Width, iDpH + 24dip)
+
+	' 9. Color Picker in a Sheet Modal (embedded BottomColorPicker)
+	smColorPicker.Initialize(Me, "smColorPicker")
+	smColorPicker.AddToParent(Root, 0, 0, Root.Width, Root.Height)
+	smColorPicker.Breakpoints = "0.0,1.0"
+	smColorPicker.InitialBreakpoint = 1.0
+	smColorPicker.Handle = True
+	smColorPicker.HandleBehavior = "none"
+	smColorPicker.BackdropOpacity = 40
+	smColorPicker.Rounded = "lg"
+	smColorPicker.AutoHeight = True
+	smColorPicker.Animated = True
+	smColorPicker.BackgroundColor = B4XDaisyVariants.GetTokenColor("--color-base-200", 0xFFE5E8ED)
+
+	Dim pnl9 As B4XView = xui.CreatePanel("")
+	pnl9.Color = xui.Color_Transparent
+	cpSheet.Initialize(Me, "cpSheet")
+	cpSheet.AddToParent(pnl9, 16dip, 8dip, Root.Width - 32dip, 0, xui.Color_RGB(79, 70, 229))
+	Dim iCpH As Int = cpSheet.GetPreferredHeight
+	smColorPicker.AddContentView(pnl9, 0, 0, Root.Width, iCpH + 24dip)
+
+	' 10. DateTime Picker in a Sheet Modal (Date step -> Time step)
+	smDtDate.Initialize(Me, "smDtDate")
+	smDtDate.AddToParent(Root, 0, 0, Root.Width, Root.Height)
+	smDtDate.Breakpoints = "0.0,1.0"
+	smDtDate.InitialBreakpoint = 1.0
+	smDtDate.Handle = True
+	smDtDate.HandleBehavior = "none"
+	smDtDate.BackdropOpacity = 40
+	smDtDate.Rounded = "lg"
+	smDtDate.AutoHeight = True
+	smDtDate.Animated = True
+	smDtDate.BackgroundColor = B4XDaisyVariants.GetTokenColor("--color-base-200", 0xFFE5E8ED)
+
+	Dim pnl10d As B4XView = xui.CreatePanel("")
+	pnl10d.Color = xui.Color_Transparent
+	dpDtSheet.Initialize(Me, "dpDtSheet")
+	dpDtSheet.AddToParent(pnl10d, 16dip, 8dip, Root.Width - 32dip, 0, DateTime.Now, 0, 0)
+	Dim iDtDateH As Int = dpDtSheet.GetPreferredHeight
+	smDtDate.AddContentView(pnl10d, 0, 0, Root.Width, iDtDateH + 24dip)
+
+	smDtTime.Initialize(Me, "smDtTime")
+	smDtTime.AddToParent(Root, 0, 0, Root.Width, Root.Height)
+	smDtTime.Breakpoints = "0.0,1.0"
+	smDtTime.InitialBreakpoint = 1.0
+	smDtTime.Handle = True
+	smDtTime.HandleBehavior = "none"
+	smDtTime.BackdropOpacity = 40
+	smDtTime.Rounded = "lg"
+	smDtTime.AutoHeight = True
+	smDtTime.Animated = True
+	smDtTime.BackgroundColor = B4XDaisyVariants.GetTokenColor("--color-base-200", 0xFFEBEEF3)
+
+	Dim pnl10t As B4XView = xui.CreatePanel("")
+	pnl10t.Color = xui.Color_Transparent
+	tpDtSheet.Initialize(Me, "tpDtSheet")
+	tpDtSheet.AddToParent(pnl10t, 16dip, 8dip, Root.Width - 32dip, 0, 9, 30, True)
+	Dim iDtTimeH As Int = tpDtSheet.GetPreferredHeight
+	smDtTime.AddContentView(pnl10t, 0, 0, Root.Width, iDtTimeH + 24dip)
 End Sub
 #End Region
 
@@ -410,6 +560,106 @@ Private Sub smOnline_DragMove(Data As Map)
 End Sub
 
 Private Sub smOnline_DragEnd(Data As Map)
+End Sub
+
+' ----------------------------------------------------
+' 7. Time Picker in a Sheet Modal
+' ----------------------------------------------------
+Private Sub btnTimeSheet_Click(Tag As Object)
+	smTimePicker.Present
+End Sub
+
+Private Sub tpSheet_TimeSelected(Hour As Int, Minute As Int)
+	Dim sValue As String = NumberFormat(Hour, 2, 0) & ":" & NumberFormat(Minute, 2, 0)
+	smTimePicker.Dismiss(Null, "done")
+	B4XPages.MainPage.ShowToastSuccess("Time selected: " & sValue, False)
+End Sub
+
+Private Sub tpSheet_Cancelled
+	smTimePicker.Dismiss(Null, "cancel")
+End Sub
+
+' ----------------------------------------------------
+' 8. Date Picker in a Sheet Modal
+' ----------------------------------------------------
+Private Sub btnDateSheet_Click(Tag As Object)
+	smDatePicker.Present
+End Sub
+
+Private Sub dpSheet_DateSelected(DateTick As Long)
+	Dim sValue As String = FormatDateTick(DateTick)
+	smDatePicker.Dismiss(Null, "done")
+	If sValue.Length > 0 Then B4XPages.MainPage.ShowToastSuccess("Date selected: " & sValue, False)
+End Sub
+
+Private Sub dpSheet_Cancelled
+	smDatePicker.Dismiss(Null, "cancel")
+End Sub
+
+' ----------------------------------------------------
+' 9. Color Picker in a Sheet Modal
+' ----------------------------------------------------
+Private Sub btnColorSheet_Click(Tag As Object)
+	smColorPicker.Present
+End Sub
+
+Private Sub cpSheet_ColorSelected(Color As Int, Hex As String)
+	smColorPicker.Dismiss(Null, "done")
+	B4XPages.MainPage.ShowToastSuccess("Color selected: " & Hex, False)
+End Sub
+
+Private Sub cpSheet_Cancelled
+	smColorPicker.Dismiss(Null, "cancel")
+End Sub
+
+' ----------------------------------------------------
+' 10. DateTime Picker in a Sheet Modal
+' ----------------------------------------------------
+Private Sub btnDateTimeSheet_Click(Tag As Object)
+	lDtDateTick = 0
+	smDtDate.Present
+End Sub
+
+Private Sub dpDtSheet_DateSelected(DateTick As Long)
+	lDtDateTick = DateTick
+	smDtDate.Dismiss(Null, "next")
+End Sub
+
+Private Sub dpDtSheet_Cancelled
+	lDtDateTick = 0
+	smDtDate.Dismiss(Null, "cancel")
+End Sub
+
+Private Sub smDtDate_DidDismiss(Role As String, Data As Object)
+	If Role = "next" Then
+		smDtTime.Present
+	End If
+End Sub
+
+Private Sub tpDtSheet_TimeSelected(Hour As Int, Minute As Int)
+	Dim sDate As String = FormatDateTick(lDtDateTick)
+	Dim sTime As String = NumberFormat(Hour, 2, 0) & ":" & NumberFormat(Minute, 2, 0)
+	smDtTime.Dismiss(Null, "done")
+	B4XPages.MainPage.ShowToastSuccess("DateTime selected: " & sDate & " " & sTime, False)
+End Sub
+
+Private Sub tpDtSheet_Cancelled
+	smDtTime.Dismiss(Null, "cancel")
+End Sub
+
+Private Sub FormatDateTick(lTicks As Long) As String
+	If lTicks <= 0 Then Return ""
+	Dim sOldFormat As String = DateTime.DateFormat
+	Dim sResult As String = ""
+	Try
+		DateTime.DateFormat = "yyyy-MM-dd"
+		sResult = DateTime.Date(lTicks)
+	Catch
+		If B4XDaisyApp.DebugLogs Then Log("B4XPageSheetModal.FormatDateTick: " & LastException.Message)
+		sResult = ""
+	End Try
+	DateTime.DateFormat = sOldFormat
+	Return sResult
 End Sub
 
 Public Sub IME_HeightChanged(iNewHeight As Int, iOldHeight As Int)

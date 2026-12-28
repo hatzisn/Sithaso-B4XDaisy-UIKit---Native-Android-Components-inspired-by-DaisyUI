@@ -27,6 +27,7 @@ Version=13.4
 #DesignerProperty: Key: BorderColor, DisplayName: Border Color, FieldType: Color, DefaultValue: 0x00000000, Description: Border color override (0 = default border-base-300)
 #DesignerProperty: Key: BorderSize, DisplayName: Border Size, FieldType: Int, DefaultValue: 1, Description: Border width in dip
 #DesignerProperty: Key: InputBorder, DisplayName: Input Border, FieldType: Boolean, DefaultValue: False, Description: When True, apply B4XDaisyInput border color and width to the fieldset
+#DesignerProperty: Key: EmphasizeBorder, DisplayName: Emphasize Border, FieldType: Boolean, DefaultValue: False, Description: When True, use a lighter version of the input border color to emphasize the group border
 #DesignerProperty: Key: ItemsSpec, DisplayName: Items Spec, FieldType: String, DefaultValue: , Description: Pipe-and-colon separated items list
 #DesignerProperty: Key: Direction, DisplayName: Direction, FieldType: String, DefaultValue: vertical, List: vertical|horizontal, Description: Items layout direction
 #DesignerProperty: Key: Alignment, DisplayName: Toggle Alignment, FieldType: String, DefaultValue: start, List: start|end, Description: Toggle element position alignment
@@ -61,6 +62,7 @@ Sub Class_Globals
 	Private mcBorderColor As Int = 0
 	Private miBorderSize As Int = 1
 	Private mbInputBorder As Boolean = False
+	Private mbEmphasizeBorder As Boolean = False
 
 	Private msItemsSpec As String = ""
 	Private msDirection As String = "vertical"
@@ -91,6 +93,7 @@ Sub Class_Globals
 	Private lblHintText As B4XView
 
 	Private mInternalSelectionChange As Boolean = False
+	Private mbEnabled As Boolean = True
 	Private inResize As Boolean = False
 End Sub
 
@@ -280,6 +283,7 @@ Private Sub ApplyDesignerProps(mProps As Map)
 	mcBorderColor = B4XDaisyVariants.GetPropColor(mProps, "BorderColor", mcBorderColor)
 	miBorderSize = B4XDaisyVariants.GetPropInt(mProps, "BorderSize", miBorderSize)
 	mbInputBorder = B4XDaisyVariants.GetPropBool(mProps, "InputBorder", mbInputBorder)
+	mbEmphasizeBorder = B4XDaisyVariants.GetPropBool(mProps, "EmphasizeBorder", mbEmphasizeBorder)
 
 	msItemsSpec = B4XDaisyVariants.GetPropString(mProps, "ItemsSpec", B4XDaisyVariants.GetPropString(mProps, "Items", msItemsSpec))
 	msDirection = B4XDaisyVariants.GetPropString(mProps, "Direction", msDirection)
@@ -313,6 +317,7 @@ Private Sub BuildRuntimeProps(iWidth As Int, iHeight As Int) As Map
 	props.Put("BorderColor", mcBorderColor)
 	props.Put("BorderSize", miBorderSize)
 	props.Put("InputBorder", mbInputBorder)
+	props.Put("EmphasizeBorder", mbEmphasizeBorder)
 	props.Put("Direction", msDirection)
 	props.Put("Alignment", msAlignment)
 	props.Put("ToggleColor", msToggleColor)
@@ -350,6 +355,7 @@ Private Sub ApplyFieldsetStyle
 	FieldsetComp.setBorderStyle(msBorderStyle)
 	FieldsetComp.setBorderSize(miBorderSize)
 	FieldsetComp.setInputBorder(mbInputBorder)
+	FieldsetComp.setEmphasizeBorder(mbEmphasizeBorder)
 	FieldsetComp.setShadow(msShadow)
 	FieldsetComp.setBackgroundColor(mcBackgroundColor)
 	FieldsetComp.setLabelAbove(mbLabelAbove)
@@ -513,6 +519,7 @@ Private Sub RecreateToggleViews
 		tg.setSize(msToggleSize)
 		tg.setPosition(msAlignment)
 		tg.setChecked(startChecked)
+		tg.Enabled = mbEnabled
 		
 		' Dynamic size estimation
 		Dim tgView As B4XView = tg.AddToParent(ToggleHost, 0, 0, 0, 0)
@@ -1109,6 +1116,16 @@ End Sub
 Public Sub getInputBorder As Boolean
 	Return mbInputBorder
 End Sub
+
+Public Sub setEmphasizeBorder(bValue As Boolean)
+	mbEmphasizeBorder = bValue
+	If mBase.IsInitialized = False Then Return
+	Refresh
+End Sub
+
+Public Sub getEmphasizeBorder As Boolean
+	Return mbEmphasizeBorder
+End Sub
 #End Region
 
 #Region Internal Helpers
@@ -1364,6 +1381,20 @@ End Sub
 
 Public Sub SendToBack
 	If mBase.IsInitialized Then mBase.SendToBack
+End Sub
+
+Public Sub setEnabled(bValue As Boolean)
+	mbEnabled = bValue
+	For Each id As String In ToggleOrder
+		If ToggleById.ContainsKey(id) Then
+			Dim tg As B4XDaisyToggle = ToggleById.Get(id)
+			tg.Enabled = mbEnabled
+		End If
+	Next
+End Sub
+
+Public Sub getEnabled As Boolean
+	Return mbEnabled
 End Sub
 
 Public Sub setVisible(bValue As Boolean)

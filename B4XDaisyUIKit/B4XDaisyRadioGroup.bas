@@ -27,6 +27,7 @@ Version=13.4
 #DesignerProperty: Key: BorderColor, DisplayName: Border Color, FieldType: Color, DefaultValue: 0x00000000, Description: Border color override (0 = default border-base-300)
 #DesignerProperty: Key: BorderSize, DisplayName: Border Size, FieldType: Int, DefaultValue: 1, Description: Border width in dip
 #DesignerProperty: Key: InputBorder, DisplayName: Input Border, FieldType: Boolean, DefaultValue: False, Description: When True, apply B4XDaisyInput border color and width to the fieldset
+#DesignerProperty: Key: EmphasizeBorder, DisplayName: Emphasize Border, FieldType: Boolean, DefaultValue: False, Description: When True, use a lighter version of the input border color to emphasize the group border
 #DesignerProperty: Key: Direction, DisplayName: Direction, FieldType: String, DefaultValue: vertical, List: vertical|horizontal, Description: Items layout direction
 #DesignerProperty: Key: Alignment, DisplayName: Radio Alignment, FieldType: String, DefaultValue: start, List: start|end, Description: Radio element dot position
 #DesignerProperty: Key: RadioColor, DisplayName: Radio Color, FieldType: String, DefaultValue: neutral, List: none|neutral|primary|secondary|accent|info|success|warning|error, Description: Default radio color variant
@@ -61,6 +62,7 @@ Sub Class_Globals
 	Private mcBorderColor As Int = 0
 	Private miBorderSize As Int = 1
 	Private mbInputBorder As Boolean = False
+	Private mbEmphasizeBorder As Boolean = False
 
 	Private msDirection As String = "vertical"
 	Private msAlignment As String = "start"
@@ -91,6 +93,7 @@ Sub Class_Globals
 	Private lblHintText As B4XView
 
 	Private mInternalSelectionChange As Boolean = False
+	Private mbEnabled As Boolean = True
 	Private inResize As Boolean = False
 End Sub
 
@@ -278,6 +281,7 @@ Private Sub ApplyDesignerProps(mProps As Map)
 	mcBorderColor = B4XDaisyVariants.GetPropColor(mProps, "BorderColor", mcBorderColor)
 	miBorderSize = B4XDaisyVariants.GetPropInt(mProps, "BorderSize", miBorderSize)
 	mbInputBorder = B4XDaisyVariants.GetPropBool(mProps, "InputBorder", mbInputBorder)
+	mbEmphasizeBorder = B4XDaisyVariants.GetPropBool(mProps, "EmphasizeBorder", mbEmphasizeBorder)
 
 	msDirection = B4XDaisyVariants.GetPropString(mProps, "Direction", msDirection)
 	msAlignment = B4XDaisyVariants.GetPropString(mProps, "Alignment", msAlignment)
@@ -314,6 +318,7 @@ Private Sub BuildRuntimeProps(iWidth As Int, iHeight As Int) As Map
 	props.Put("BorderColor", mcBorderColor)
 	props.Put("BorderSize", miBorderSize)
 	props.Put("InputBorder", mbInputBorder)
+	props.Put("EmphasizeBorder", mbEmphasizeBorder)
 	props.Put("Direction", msDirection)
 	props.Put("Alignment", msAlignment)
 	props.Put("RadioColor", msRadioColor)
@@ -351,6 +356,7 @@ Private Sub ApplyFieldsetStyle
 	FieldsetComp.setBorderStyle(msBorderStyle)
 	FieldsetComp.setBorderSize(miBorderSize)
 	FieldsetComp.setInputBorder(mbInputBorder)
+	FieldsetComp.setEmphasizeBorder(mbEmphasizeBorder)
 	FieldsetComp.setShadow(msShadow)
 	FieldsetComp.setBackgroundColor(mcBackgroundColor)
 	FieldsetComp.setLabelAbove(mbLabelAbove)
@@ -515,6 +521,7 @@ Private Sub RecreateRadioViews
 		rad.setPosition(msAlignment)
 		If msGroupName.Length > 0 Then rad.setGroupName(msGroupName)
 		rad.setChecked(startChecked)
+		rad.Enabled = mbEnabled
 		
 		' Dynamic size estimation
 		Dim radView As B4XView = rad.AddToParent(RadioHost, 0, 0, 0, 0)
@@ -1079,6 +1086,16 @@ End Sub
 Public Sub getInputBorder As Boolean
 	Return mbInputBorder
 End Sub
+
+Public Sub setEmphasizeBorder(bValue As Boolean)
+	mbEmphasizeBorder = bValue
+	If mBase.IsInitialized = False Then Return
+	Refresh
+End Sub
+
+Public Sub getEmphasizeBorder As Boolean
+	Return mbEmphasizeBorder
+End Sub
 #End Region
 
 #Region Internal Helpers
@@ -1303,6 +1320,20 @@ End Sub
 
 Public Sub SendToBack
 	If mBase.IsInitialized Then mBase.SendToBack
+End Sub
+
+Public Sub setEnabled(bValue As Boolean)
+	mbEnabled = bValue
+	For Each id As String In RadioOrder
+		If RadioById.ContainsKey(id) Then
+			Dim rad As B4XDaisyRadio = RadioById.Get(id)
+			rad.Enabled = mbEnabled
+		End If
+	Next
+End Sub
+
+Public Sub getEnabled As Boolean
+	Return mbEnabled
 End Sub
 
 Public Sub setVisible(bValue As Boolean)

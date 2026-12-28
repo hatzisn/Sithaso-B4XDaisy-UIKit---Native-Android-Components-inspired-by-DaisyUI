@@ -19,17 +19,21 @@ Version=13.4
 #DesignerProperty: Key: Rounded, DisplayName: Rounded, FieldType: String, DefaultValue: theme, List: theme|rounded-none|rounded-sm|rounded|rounded-md|rounded-lg|rounded-xl|rounded-2xl|rounded-3xl|rounded-full, Description: Corner radius option.
 #DesignerProperty: Key: Variant, DisplayName: Variant, FieldType: String, DefaultValue: none, List: none|neutral|primary|secondary|accent|info|success|warning|error, Description: Daisy color variant.
 #DesignerProperty: Key: FilterStyle, DisplayName: Filter Style, FieldType: String, DefaultValue: solid, List: solid|soft|outline|dash|ghost, Description: Styling of choices.
-#DesignerProperty: Key: Size, DisplayName: Size, FieldType: String, DefaultValue: md, List: xs|sm|md|lg|xl, Description: Sizing variant.
+#DesignerProperty: Key: Size, DisplayName: Size, FieldType: String, DefaultValue: sm, List: xs|sm|md|lg|xl, Description: Sizing variant.
+#DesignerProperty: Key: Shadow, DisplayName: Shadow, FieldType: String, DefaultValue: xs, List: none|xs|sm|md|lg|xl|2xl, Description: Elevation shadow level for filter buttons.
+#DesignerProperty: Key: FontBold, DisplayName: Font Bold, FieldType: Boolean, DefaultValue: False, Description: Render filter button text in bold.
 #DesignerProperty: Key: ResetPosition, DisplayName: Reset Position, FieldType: String, DefaultValue: left, List: left|right, Description: Position of the reset button.
 #DesignerProperty: Key: ResetText, DisplayName: Reset Text, FieldType: String, DefaultValue: x, Description: Text for the reset button.
 #DesignerProperty: Key: CloseType, DisplayName: Close Type, FieldType: String, DefaultValue: icon, List: icon|text, Description: Display mode for the close/reset button.
 #DesignerProperty: Key: CloseIcon, DisplayName: Close Icon, FieldType: String, DefaultValue: close.svg, Description: SVG icon for the close/reset button when CloseType is icon.
+#DesignerProperty: Key: CloseIconSize, DisplayName: Close Icon Size, FieldType: Int, DefaultValue: 0, Description: Optional icon size in dip for the close/reset button (0 = auto).
 #DesignerProperty: Key: MultiSelect, DisplayName: MultiSelect (Checkboxes), FieldType: Boolean, DefaultValue: False, Description: Allow multiple selection like checkboxes.
 #DesignerProperty: Key: Orientation, DisplayName: Orientation, FieldType: String, DefaultValue: horizontal, List: horizontal|vertical, Description: Layout orientation.
 #DesignerProperty: Key: Duration, DisplayName: Duration, FieldType: Int, DefaultValue: 300, Description: Layout transition duration in milliseconds (0 to disable).
 #DesignerProperty: Key: LabelAbove, DisplayName: Label Above, FieldType: String, DefaultValue: , Description: Optional label text displayed above the filter.
 #DesignerProperty: Key: Width, DisplayName: Width, FieldType: String, DefaultValue: w-full, Description: Sizing width token.
 #DesignerProperty: Key: Height, DisplayName: Height, FieldType: String, DefaultValue: h-auto, Description: Sizing height token.
+#DesignerProperty: Key: AutoHeight, DisplayName: Auto Height, FieldType: Boolean, DefaultValue: True, Description: Automatically resize height to fit wrapped filter options.
 #DesignerProperty: Key: Padding, DisplayName: Padding, FieldType: String, DefaultValue: , Description: Spacing padding token.
 #DesignerProperty: Key: Margin, DisplayName: Margin, FieldType: String, DefaultValue: , Description: Spacing margin token.
 #End Region
@@ -50,16 +54,20 @@ Sub Class_Globals
     Private msRounded As String = "theme"
     Private msVariant As String = "none"
     Private msFilterStyle As String = "solid"
-    Private msSize As String = "md"
+    Private msSize As String = "sm"
+    Private msShadow As String = "xs"
+    Private mbFontBold As Boolean = False
     Private msResetPosition As String = "left"
     Private msResetText As String = "x"
     Private msCloseType As String = "icon"
     Private msCloseIcon As String = "close.svg"
+    Private miCloseIconSize As Int = 0
     Private mbMultiSelect As Boolean = False
     Private msOrientation As String = "horizontal"
     Private miDuration As Int = 300
     Private msWidth As String = "w-full"
     Private msHeight As String = "h-auto"
+    Private mbAutoHeight As Boolean = True
     Private msPadding As String = ""
     Private msMargin As String = ""
     Private msLabelAbove As String = ""
@@ -141,20 +149,24 @@ Private Sub ApplyDesignerProps(mProps As Map)
     mVisible = B4XDaisyVariants.GetPropBool(mProps, "Visible", mVisible)
     msOptions = B4XDaisyVariants.GetPropString(mProps, "Options", msOptions)
     msActiveKey = B4XDaisyVariants.GetPropString(mProps, "ActiveKey", msActiveKey)
-    msRounded = B4XDaisyVariants.GetPropString(mProps, "Rounded", msRounded)
+    msRounded = NormalizeFilterRounded(B4XDaisyVariants.GetPropString(mProps, "Rounded", msRounded))
     msVariant = B4XDaisyVariants.NormalizeVariant(B4XDaisyVariants.GetPropString(mProps, "Variant", msVariant))
     msFilterStyle = B4XDaisyVariants.NormalizeStyle(B4XDaisyVariants.GetPropString(mProps, "FilterStyle", msFilterStyle))
     msSize = B4XDaisyVariants.NormalizeSize(B4XDaisyVariants.GetPropString(mProps, "Size", msSize))
+    msShadow = B4XDaisyVariants.NormalizeShadow(B4XDaisyVariants.GetPropString(mProps, "Shadow", msShadow))
+    mbFontBold = B4XDaisyVariants.GetPropBool(mProps, "FontBold", mbFontBold)
     msResetPosition = B4XDaisyVariants.GetPropString(mProps, "ResetPosition", msResetPosition)
     msResetText = B4XDaisyVariants.GetPropString(mProps, "ResetText", msResetText)
     If msResetText = "" Or msResetText = Null Then msResetText = "x"
     msCloseType = B4XDaisyVariants.GetPropString(mProps, "CloseType", msCloseType)
     msCloseIcon = B4XDaisyVariants.GetPropString(mProps, "CloseIcon", msCloseIcon)
+    miCloseIconSize = Max(0, B4XDaisyVariants.GetPropInt(mProps, "CloseIconSize", miCloseIconSize))
     mbMultiSelect = B4XDaisyVariants.GetPropBool(mProps, "MultiSelect", mbMultiSelect)
     msOrientation = B4XDaisyVariants.GetPropString(mProps, "Orientation", msOrientation)
     miDuration = B4XDaisyVariants.GetPropInt(mProps, "Duration", B4XDaisyVariants.GetPropInt(mProps, "AnimationDuration", miDuration))
     msWidth = B4XDaisyVariants.GetPropString(mProps, "Width", msWidth)
     msHeight = B4XDaisyVariants.GetPropString(mProps, "Height", msHeight)
+    mbAutoHeight = B4XDaisyVariants.GetPropBool(mProps, "AutoHeight", (msHeight = "h-auto" Or msHeight = "auto"))
     msPadding = B4XDaisyVariants.GetPropString(mProps, "Padding", msPadding)
     msMargin = B4XDaisyVariants.GetPropString(mProps, "Margin", msMargin)
     msLabelAbove = B4XDaisyVariants.GetPropString(mProps, "LabelAbove", msLabelAbove)
@@ -171,15 +183,19 @@ Private Sub BuildRuntimeProps As Map
     props.Put("Variant", msVariant)
     props.Put("FilterStyle", msFilterStyle)
     props.Put("Size", msSize)
+    props.Put("Shadow", msShadow)
+    props.Put("FontBold", mbFontBold)
     props.Put("ResetPosition", msResetPosition)
     props.Put("ResetText", msResetText)
     props.Put("CloseType", msCloseType)
     props.Put("CloseIcon", msCloseIcon)
+    props.Put("CloseIconSize", miCloseIconSize)
     props.Put("MultiSelect", mbMultiSelect)
     props.Put("Orientation", msOrientation)
     props.Put("Duration", miDuration)
     props.Put("Width", msWidth)
     props.Put("Height", msHeight)
+    props.Put("AutoHeight", mbAutoHeight)
     props.Put("LabelAbove", msLabelAbove)
     props.Put("Padding", msPadding)
     props.Put("Margin", msMargin)
@@ -324,7 +340,7 @@ End Sub
 ''' Sets corner radius.
 ''' </summary>
 Public Sub setRounded(sValue As String)
-    msRounded = sValue
+    msRounded = NormalizeFilterRounded(sValue)
     Refresh
 End Sub
 
@@ -333,6 +349,30 @@ End Sub
 ''' </summary>
 Public Sub getRounded As String
     Return msRounded
+End Sub
+
+''' <summary>
+''' Alias for Rounded supporting circle/pill/rounded-* button shapes.
+''' </summary>
+Public Sub setShape(sValue As String)
+    setRounded(sValue)
+End Sub
+
+Public Sub getShape As String
+    Return msRounded
+End Sub
+
+Private Sub NormalizeFilterRounded(sValue As String) As String
+    If sValue = Null Then Return "theme"
+    Dim sNorm As String = sValue.ToLowerCase.Trim
+    Select Case sNorm
+        Case ""
+            Return "theme"
+        Case "circle", "btn-circle", "pill", "full", "rounded-full"
+            Return "rounded-full"
+        Case Else
+            Return sNorm
+    End Select
 End Sub
 
 ''' <summary>
@@ -378,6 +418,36 @@ End Sub
 ''' </summary>
 Public Sub getSize As String
     Return msSize
+End Sub
+
+''' <summary>
+''' Sets elevation shadow level for filter buttons.
+''' </summary>
+Public Sub setShadow(sValue As String)
+    msShadow = B4XDaisyVariants.NormalizeShadow(sValue)
+    Refresh
+End Sub
+
+''' <summary>
+''' Gets elevation shadow level for filter buttons.
+''' </summary>
+Public Sub getShadow As String
+    Return msShadow
+End Sub
+
+''' <summary>
+''' Sets whether filter button text renders in bold.
+''' </summary>
+Public Sub setFontBold(bValue As Boolean)
+    mbFontBold = bValue
+    Refresh
+End Sub
+
+''' <summary>
+''' Gets whether filter button text renders in bold.
+''' </summary>
+Public Sub getFontBold As Boolean
+    Return mbFontBold
 End Sub
 
 ''' <summary>
@@ -439,6 +509,21 @@ End Sub
 ''' </summary>
 Public Sub getCloseIcon As String
     Return msCloseIcon
+End Sub
+
+''' <summary>
+''' Sets the close/reset button icon size in dip (0 = auto).
+''' </summary>
+Public Sub setCloseIconSize(iValue As Int)
+    miCloseIconSize = Max(0, iValue)
+    Refresh
+End Sub
+
+''' <summary>
+''' Gets the close/reset button icon size in dip.
+''' </summary>
+Public Sub getCloseIconSize As Int
+    Return miCloseIconSize
 End Sub
 
 ''' <summary>
@@ -521,6 +606,7 @@ End Sub
 ''' </summary>
 Public Sub setHeight(sValue As String)
     msHeight = sValue
+    mbAutoHeight = (msHeight = "h-auto" Or msHeight = "auto")
     Refresh
 End Sub
 
@@ -529,6 +615,18 @@ End Sub
 ''' </summary>
 Public Sub getHeight As String
     Return msHeight
+End Sub
+
+''' <summary>
+''' Enables or disables automatic height sizing for wrapped options.
+''' </summary>
+Public Sub setAutoHeight(bValue As Boolean)
+    mbAutoHeight = bValue
+    Refresh
+End Sub
+
+Public Sub getAutoHeight As Boolean
+    Return mbAutoHeight
 End Sub
 
 ''' <summary>
@@ -761,19 +859,8 @@ Private Sub RebuildOptions
         Dim rbtn As B4XDaisyButton
         rbtn.Initialize(Me, "FilterBtn")
         Dim rView As B4XView = rbtn.AddToParent(pnlContainer, 0, 0, 1dip, 1dip)
-        If msCloseType.ToLowerCase = "icon" Then
-            rbtn.IconName = msCloseIcon
-            rbtn.Text = ""
-            rbtn.Square = True
-        Else
-            rbtn.IconName = ""
-            rbtn.Text = msResetText
-            rbtn.Square = (msResetText.Length <= 1)
-        End If
         rbtn.Variant = "none"
-        rbtn.Style = msFilterStyle
-        rbtn.Size = msSize
-        rbtn.Rounded = msRounded
+        ConfigureResetButton(rbtn)
         rbtn.setTag(-2)
         mResetButton = rbtn
         
@@ -789,6 +876,8 @@ Private Sub RebuildOptions
             btn.Style = msFilterStyle
             btn.Size = msSize
             btn.Rounded = msRounded
+            btn.Shadow = msShadow
+            btn.FontBold = mbFontBold
             btn.setTag(i)
             mOptionButtons.Add(btn)
         Next
@@ -802,18 +891,7 @@ Public Sub Refresh
     If mBase.IsInitialized = False Then Return
     
     If mResetButton.IsInitialized Then
-        If msCloseType.ToLowerCase = "icon" Then
-            mResetButton.IconName = msCloseIcon
-            mResetButton.Text = ""
-            mResetButton.Square = True
-        Else
-            mResetButton.IconName = ""
-            mResetButton.Text = msResetText
-            mResetButton.Square = (msResetText.Length <= 1)
-        End If
-        mResetButton.Style = msFilterStyle
-        mResetButton.Size = msSize
-        mResetButton.Rounded = msRounded
+        ConfigureResetButton(mResetButton)
         mResetButton.Refresh
     End If
     
@@ -824,6 +902,8 @@ Public Sub Refresh
         btn.Style = msFilterStyle
         btn.Size = msSize
         btn.Rounded = msRounded
+        btn.Shadow = msShadow
+        btn.FontBold = mbFontBold
         
         Dim isActive As Boolean = False
         If mbMultiSelect = False Then
@@ -842,6 +922,43 @@ Public Sub Refresh
     Next
     
     Base_Resize(mBase.Width, mBase.Height)
+End Sub
+
+Private Sub ConfigureResetButton(btnTarget As B4XDaisyButton)
+    If msCloseType.ToLowerCase = "icon" Then
+        btnTarget.IconName = msCloseIcon
+        btnTarget.Text = ""
+        btnTarget.Square = True
+        btnTarget.IconSize = ResolveCloseIconSizeDip
+    Else
+        btnTarget.IconName = ""
+        btnTarget.Text = msResetText
+        btnTarget.Square = (msResetText.Length <= 1)
+        btnTarget.IconSize = 0
+    End If
+    btnTarget.Style = msFilterStyle
+    btnTarget.Size = msSize
+    btnTarget.Rounded = msRounded
+    btnTarget.Shadow = msShadow
+    btnTarget.FontBold = mbFontBold
+End Sub
+
+Private Sub ResolveCloseIconSizeDip As Int
+    If miCloseIconSize > 0 Then Return miCloseIconSize
+    Select Case B4XDaisyVariants.NormalizeSize(msSize)
+        Case "xs"
+            Return 16dip
+        Case "sm"
+            Return 20dip
+        Case "md"
+            Return 24dip
+        Case "lg"
+            Return 28dip
+        Case "xl"
+            Return 34dip
+        Case Else
+            Return 24dip
+    End Select
 End Sub
 
 ''' <summary>
@@ -1046,9 +1163,9 @@ Public Sub Base_Resize(dWidth As Double, dHeight As Double)
     pnlContainer.SetLayoutAnimated(0, 0, iLabelAboveH, iW, computedHeight)
 
     Dim iTotalHeight As Int = computedHeight + iLabelAboveH
-    If msHeight = "h-auto" Or msHeight = "auto" Then
+    If mbAutoHeight Or msHeight = "h-auto" Or msHeight = "auto" Then
         If Abs(mBase.Height - iTotalHeight) > 1dip Or Abs(mBase.Width - iW) > 1dip Then
-            mBase.SetLayoutAnimated(duration, mBase.Left, mBase.Top, iW, iTotalHeight)
+            mBase.SetLayoutAnimated(0, mBase.Left, mBase.Top, iW, iTotalHeight)
         End If
     End If
     inResize = False

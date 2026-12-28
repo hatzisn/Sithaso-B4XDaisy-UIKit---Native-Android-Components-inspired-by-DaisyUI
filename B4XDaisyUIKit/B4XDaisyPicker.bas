@@ -710,20 +710,20 @@ Public Sub GetColumnActiveTextColor(sColumnName As String) As Int
 End Sub
 
 ' Emulates the column's internal native scroll settling behavior
-Private Sub ScrollToActiveItem(Col As PickerColumn, iIndex As Int, bSmooth As Boolean)
-	Col.CurrentIndex = iIndex
-	ApplyColumnColors(Col)
+Private Sub ScrollToActiveItem(colPicker As PickerColumn, iIndex As Int, bSmooth As Boolean)
+	colPicker.CurrentIndex = iIndex
+	ApplyColumnColors(colPicker)
 	Dim targetY As Int = iIndex * miItemHeight
 	If bSmooth Then
 		' Assuming easeOutCubic is available from your B4XDaisyMath module
-		AnimateScroll(Col.sv, targetY, 250)
+		AnimateScroll(colPicker.sv, targetY, 250)
 	Else
-		Col.sv.ScrollPosition = targetY
+		colPicker.sv.ScrollPosition = targetY
 	End If
     
 	' Emit ionChange equivalent
 	If xui.SubExists(mCallBack, mEventName & "_Changed", 2) Then
-		CallSub3(mCallBack, mEventName & "_Changed", Col.Name, GetColumnValue(Col.Name))
+		CallSub3(mCallBack, mEventName & "_Changed", colPicker.Name, GetColumnValue(colPicker.Name))
 	End If
 End Sub
 #End Region
@@ -871,8 +871,8 @@ End Sub
 
 ' Resolves the text color for the active (centered) item of a column.
 ' Priority: per-column ActiveColor > global ActiveTextColor > HighlightVariant -content > 0 (normal).
-Private Sub ResolveActiveColor(Col As PickerColumn) As Int
-	If Col.ActiveColor <> 0 Then Return Col.ActiveColor
+Private Sub ResolveActiveColor(colPicker As PickerColumn) As Int
+	If colPicker.ActiveColor <> 0 Then Return colPicker.ActiveColor
 	If mcActiveTextColor <> 0 Then Return mcActiveTextColor
 	If msHighlightVariant.Length > 0 And msHighlightVariant <> "none" Then
 		Return B4XDaisyVariants.GetTokenColor("--color-" & msHighlightVariant & "-content", xui.Color_White)
@@ -883,20 +883,20 @@ End Sub
 ' Recolors a column option labels: the active (CurrentIndex) item uses the active
 ' color when one is resolved; others use the normal column text color. Disabled
 ' options/columns stay grey.
-Private Sub ApplyColumnColors(Col As PickerColumn)
-	If Col.pnlInner.IsInitialized = False Then Return
-	If Col.Options.Size = 0 Then Return
+Private Sub ApplyColumnColors(colPicker As PickerColumn)
+	If colPicker.pnlInner.IsInitialized = False Then Return
+	If colPicker.Options.Size = 0 Then Return
 	Dim colTextColor As Int = B4XDaisyVariants.GetTokenColor("--color-base-content", xui.Color_Black)
-	If Col.Color <> 0 Then colTextColor = Col.Color
-	If Col.Disabled Then colTextColor = xui.Color_Gray
-	Dim activeColor As Int = ResolveActiveColor(Col)
-	For i = 0 To Col.Options.Size - 1
-		Dim lbl As B4XView = Col.pnlInner.GetView(i)
-		Dim opt As PickerOption = Col.Options.Get(i)
+	If colPicker.Color <> 0 Then colTextColor = colPicker.Color
+	If colPicker.Disabled Then colTextColor = xui.Color_Gray
+	Dim activeColor As Int = ResolveActiveColor(colPicker)
+	For i = 0 To colPicker.Options.Size - 1
+		Dim lbl As B4XView = colPicker.pnlInner.GetView(i)
+		Dim opt As PickerOption = colPicker.Options.Get(i)
 		Dim c As Int = colTextColor
 		If opt.Disabled Then
 			c = xui.Color_Gray
-		Else If i = Col.CurrentIndex And activeColor <> 0 Then
+		Else If i = colPicker.CurrentIndex And activeColor <> 0 Then
 			c = activeColor
 		End If
 		lbl.TextColor = c

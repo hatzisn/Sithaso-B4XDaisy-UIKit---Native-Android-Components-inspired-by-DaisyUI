@@ -1,4 +1,4 @@
-B4A=true
+﻿B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -382,16 +382,16 @@ Private Sub RenderMenu
     End If
 End Sub
 
-Private Sub EnsurePopupBase(Popup As B4XDaisyMenu, iWidth As Int, iHeight As Int)
-    If Popup.IsInitialized = False Then Return
-    If Popup.mBase.IsInitialized Then Return
+Private Sub EnsurePopupBase(menuPopup As B4XDaisyMenu, iWidth As Int, iHeight As Int)
+    If menuPopup.IsInitialized = False Then Return
+    If menuPopup.mBase.IsInitialized Then Return
     Dim p As Panel
     p.Initialize("")
     Dim b As B4XView = p
     b.Color = xui.Color_Transparent
     b.SetLayoutAnimated(0, 0, 0, Max(1dip, iWidth), Max(1dip, iHeight))
     Dim dummy As Label
-    Popup.DesignerCreateView(b, dummy, Popup.BuildRuntimeProps(iWidth, iHeight))
+    menuPopup.DesignerCreateView(b, dummy, menuPopup.BuildRuntimeProps(iWidth, iHeight))
 End Sub
 
 Private Sub ResolvePopupHost As B4XView

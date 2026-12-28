@@ -947,9 +947,8 @@ Private Sub ResolveVisualColors As Map
 	Dim base100 As Int = tokens.GetDefault("--color-base-100", xui.Color_White)
 	Dim baseContent As Int = tokens.GetDefault("--color-base-content", xui.Color_RGB(31, 41, 55))
 
-	' DaisyUI checkbox border: color-mix(in oklab, var(--color-base-content) 20%, #0000)
-	' Approximate as 20% opacity baseContent over transparent
-	Dim borderColor As Int = B4XDaisyVariants.AlphaColor(baseContent, 0.20)
+	' Align unchecked checkbox border opacity with Toggle (50% base-content)
+	Dim borderColor As Int = B4XDaisyVariants.AlphaColor(baseContent, 0.50)
 
 	Dim back As Int = base100
 	Dim border As Int = borderColor
@@ -963,7 +962,7 @@ Private Sub ResolveVisualColors As Map
 			text = base100
 		Else If mIndeterminate Then
 			back = B4XDaisyVariants.AlphaColor(baseContent, 0.20)
-			border = B4XDaisyVariants.AlphaColor(baseContent, 0.20)
+			border = borderColor
 			text = baseContent
 		Else
 			back = base100
@@ -973,7 +972,7 @@ Private Sub ResolveVisualColors As Map
 	Else
 		Dim variantBg As Int = B4XDaisyVariants.ResolveBackgroundColorVariant(variantKey, baseContent)
 		Dim variantText As Int = B4XDaisyVariants.ResolveTextColorVariant(variantKey, xui.Color_White)
-		Dim variantBorder As Int = B4XDaisyVariants.AlphaColor(variantBg, 0.20)
+		Dim variantBorder As Int = B4XDaisyVariants.AlphaColor(variantBg, 0.50)
 
 		If mChecked Then
 			back = variantBg
@@ -985,7 +984,7 @@ Private Sub ResolveVisualColors As Map
 			text = variantBg
 		Else
 			back = base100
-			border = variantBorder
+			border = borderColor
 			text = xui.Color_Transparent
 		End If
 	End If

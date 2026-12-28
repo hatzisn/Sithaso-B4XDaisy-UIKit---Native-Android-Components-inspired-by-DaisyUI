@@ -1,5 +1,5 @@
 ﻿B4A=true
-Group=Default Group
+Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=StaticCode
 Version=13.4
@@ -16,6 +16,7 @@ Sub Process_Globals
     ' current SVG path set; eviction is oldest-first (Map preserves insertion order).
     Private SVG_CACHE_CAP As Int = 64
 	Public DebugLogs As Boolean = False
+	Public DataModels As Map
 End Sub
 
 Private Sub EnsureSvgTextCache
@@ -114,5 +115,122 @@ Private Sub ReadSvgText(sPath As String) As String
         If DebugLogs Then Log("B4XDaisyApp.ReadSvgText: " & LastException.Message)
     End Try
     Return ""
+End Sub
+
+Private Sub EnsureDataModels
+    If DataModels.IsInitialized = False Then DataModels.Initialize
+End Sub
+
+Public Sub ClearDataModels
+    EnsureDataModels
+    DataModels.Clear
+End Sub
+
+Private Sub AddDataModelTypedFields(sTableName As String, lstFieldNames As List, sFieldType As String)
+    EnsureDataModels
+    If DataModels.ContainsKey(sTableName) = False Then Return
+    Dim mTable As Map = DataModels.Get(sTableName)
+    Dim lstFields As List = mTable.Get("fields")
+    For Each sFld As String In lstFieldNames
+        Dim mFld As Map = CreateMap("name": sFld, "type": sFieldType)
+        lstFields.Add(mFld)
+    Next
+    DataModels.Put(sTableName, mTable)
+End Sub
+
+'Register a table schema in App.DataModels for SithasoPocketBase.SetSchemaFromDataModel.
+Public Sub AddDataModel(sTableName As String, sPrimaryKey As String, bAutoIncrement As Boolean)
+    EnsureDataModels
+    Dim lstFields As List
+    lstFields.Initialize
+    Dim sAi As String = ""
+    If bAutoIncrement Then sAi = sPrimaryKey
+    Dim mTable As Map = CreateMap("name": sTableName, "pk": sPrimaryKey, "fields": lstFields, "ai": sAi)
+    DataModels.Put(sTableName, mTable)
+    If bAutoIncrement Then
+        AddDataModelIntegers(sTableName, Array(sPrimaryKey))
+    Else
+        AddDataModelStrings(sTableName, Array(sPrimaryKey))
+    End If
+End Sub
+
+Public Sub AddDataModelStrings(sTableName As String, lstFieldNames As List)
+    AddDataModelTypedFields(sTableName, lstFieldNames, "TEXT")
+End Sub
+
+Public Sub AddDataModelLongTexts(sTableName As String, lstFieldNames As List)
+    AddDataModelTypedFields(sTableName, lstFieldNames, "LONGTEXT")
+End Sub
+
+Public Sub AddDataModelIntegers(sTableName As String, lstFieldNames As List)
+    AddDataModelTypedFields(sTableName, lstFieldNames, "INT")
+End Sub
+
+Public Sub AddDataModelDoubles(sTableName As String, lstFieldNames As List)
+    AddDataModelTypedFields(sTableName, lstFieldNames, "DOUBLE")
+End Sub
+
+Public Sub AddDataModelBlobs(sTableName As String, lstFieldNames As List)
+    AddDataModelTypedFields(sTableName, lstFieldNames, "BLOB")
+End Sub
+
+Public Sub AddDataModelBooleans(sTableName As String, lstFieldNames As List)
+    AddDataModelTypedFields(sTableName, lstFieldNames, "BOOL")
+End Sub
+
+Public Sub AddDataModelFiles(sTableName As String, lstFieldNames As List)
+    AddDataModelTypedFields(sTableName, lstFieldNames, "FILE")
+End Sub
+
+Public Sub AddDataModelDates(sTableName As String, lstFieldNames As List)
+    AddDataModelTypedFields(sTableName, lstFieldNames, "DATE")
+End Sub
+
+'Register a collection schema returned by SithasoPocketBase.GetDataModels / GetDataModelOfTable.
+Public Sub AddDataModelFromPocketBase(sTblName As String, mFields As Map)
+    AddDataModel(sTblName, "id", False)
+    If mFields.IsInitialized = False Then Return
+    Dim lstStrings As List
+    lstStrings.Initialize
+    Dim lstIntegers As List
+    lstIntegers.Initialize
+    Dim lstBools As List
+    lstBools.Initialize
+    Dim lstFiles As List
+    lstFiles.Initialize
+    For Each sKey As String In mFields.Keys
+        Dim sType As String = mFields.Get(sKey)
+        Select Case sType
+            Case "text", "editor", "email", "url", "date", "select", "relation", "json"
+                lstStrings.Add(sKey)
+            Case "number"
+                lstIntegers.Add(sKey)
+            Case "bool"
+                lstBools.Add(sKey)
+            Case "file"
+                lstFiles.Add(sKey)
+            Case Else
+                lstStrings.Add(sKey)
+        End Select
+    Next
+    If lstStrings.Size > 0 Then AddDataModelStrings(sTblName, lstStrings)
+    If lstIntegers.Size > 0 Then AddDataModelIntegers(sTblName, lstIntegers)
+    If lstBools.Size > 0 Then AddDataModelBooleans(sTblName, lstBools)
+    If lstFiles.Size > 0 Then AddDataModelFiles(sTblName, lstFiles)
+End Sub
+
+'Create a shared SithasoPocketBase connection for use with InitializeOnConnection.
+Public Sub OpenPocketBase(sUrl As String, bAutoCancellation As Boolean) As SithasoPocketBase
+    Dim pbClient As SithasoPocketBase
+    pbClient.Initialize(Null, "pb", sUrl, "")
+    pbClient.SetAutoCancellation(bAutoCancellation)
+    Return pbClient
+End Sub
+
+'Return the SERVER_DATE_TIME ResumableSub for callers to Wait For (static modules cannot use Wait For in B4A).
+Public Sub PocketBase_DateTime(sUrl As String) As ResumableSub
+    Dim pbClient As SithasoPocketBase
+    pbClient.Initialize(Null, "pb", sUrl, "")
+    Return pbClient.SERVER_DATE_TIME
 End Sub
 #End Region

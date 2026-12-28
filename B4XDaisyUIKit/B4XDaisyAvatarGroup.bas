@@ -1,4 +1,4 @@
-B4A=true
+﻿B4A=true
 Group=Default Group\DaisyUIKit
 ModulesStructureVersion=1
 Type=Class
@@ -163,12 +163,12 @@ End Sub
 
 
 
-Public Sub AddAvatar(Avatar As B4XDaisyAvatar) As Int
-	Dim v As B4XView = Avatar.View
+Public Sub AddAvatar(avatarControl As B4XDaisyAvatar) As Int
+	Dim v As B4XView = avatarControl.View
 	If v.IsInitialized = False Then
 		Dim sz As Int = B4XDaisyVariants.TailwindSizeToDip(mAvatarSize, 40dip)
 		If sz <= 0 Then sz = 40dip
-		v = Avatar.CreateView(sz, sz)
+		v = avatarControl.CreateView(sz, sz)
 	End If
 	If v.IsInitialized = False Then Return -1
 	
@@ -185,22 +185,22 @@ Public Sub AddAvatar(Avatar As B4XDaisyAvatar) As Int
 	End If
 	
 	' --- Normal add (slot available or no limit) ---
-	ApplyGroupStyle(Avatar)
-	Dim tag As Object = Avatar.getAvatarTag
-	Dim idx As Int = AddAvatarViewInternal(v, tag, Avatar)
+	ApplyGroupStyle(avatarControl)
+	Dim tag As Object = avatarControl.getAvatarTag
+	Dim idx As Int = AddAvatarViewInternal(v, tag, avatarControl)
 	Return idx
 End Sub
 
-Private Sub ApplyGroupStyle(Avatar As B4XDaisyAvatar)
+Private Sub ApplyGroupStyle(avatarControl As B4XDaisyAvatar)
 	' DaisyUI avatar-group spec: circle mask + 2px base-100 ring + 0 offset
 	Dim ringW As Float = 2dip
 	Dim ringColor As Int = ResolveBorderColor
 	' Order matters: Size and Mask first, then manual ring overrides
-	Avatar.setAvatarSize(mAvatarSize)
-	Avatar.SetAvatarMask("rounded-full")
-	Avatar.setRingWidth(ringW)
-	Avatar.setRingColor(ringColor)
-	Avatar.setRingOffset(0)
+	avatarControl.setAvatarSize(mAvatarSize)
+	avatarControl.SetAvatarMask("rounded-full")
+	avatarControl.setRingWidth(ringW)
+	avatarControl.setRingColor(ringColor)
+	avatarControl.setRingOffset(0)
 End Sub
 
 Private Sub CreateOverflowPlaceholder
